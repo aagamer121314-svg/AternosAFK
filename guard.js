@@ -92,6 +92,13 @@ async function tick() {
   if (!panelUp) start('guard-panel', ['web.js']);
 }
 
+// Cloud 24/7 chal raha hai (cloud.lock) to local bot/panel nahi uthate — warna
+// same naam (XpFarmer) pe dono ek dusre ko kick karte rehte hain.
+if (fs.existsSync(path.join(DIR, 'cloud.lock'))) {
+  log('cloud.lock mila — cloud bot chal raha hai, local chain start nahi karunga');
+  process.exit(0);
+}
+
 if (alreadyRunning()) {
   process.exit(0);
 }

@@ -60,6 +60,12 @@ function portOpen(port) {
   });
 }
 
+// Cloud 24/7 chal raha hai to local bot nahi uthao (same naam pe kick loop hota hai).
+if (fs.existsSync(path.join(DIR, 'cloud.lock'))) {
+  log('cloud.lock mila — cloud bot chal raha hai, local bot start nahi karunga');
+  process.exit(0);
+}
+
 // Ek hi watch chale.
 const other = readPid(PID_FILE);
 if (other && other !== process.pid && pidAlive(other)) {

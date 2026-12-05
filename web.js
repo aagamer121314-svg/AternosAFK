@@ -12,6 +12,7 @@ const CMD_FILE = path.join(ROOT, 'cmd.txt');
 const STATE_FILE = path.join(ROOT, 'state.json');
 const BOT_ENTRY = path.join(ROOT, 'afk.js');
 const LOCK_PORT = 33917;
+const CLOUD_LOCK = path.join(ROOT, 'cloud.lock');
 
 const PORT = Number(process.env.PORT) || 8090;
 // Hosting (Render etc.) par HOST=0.0.0.0 chahiye; local par sirf 127.0.0.1.
@@ -514,7 +515,9 @@ server.listen(PORT, HOST, async () => {
   panelLog(`panel on http://${HOST}:${PORT}`);
   // Bot on rakhna hi panel ka kaam hai: agar koi instance nahi chal raha to khud start karo.
   setTimeout(async () => {
-    if (!(await lockBusy())) {
+    if (fs.existsSync(CLOUD_LOCK)) {
+      panelLog('cloud.lock mila — cloud bot chal raha hai, panel local bot nahi uthayega');
+    } else if (!(await lockBusy())) {
       panelLog('no bot running, starting afk.js');
       spawnBot();
     } else {
@@ -526,6 +529,7 @@ server.listen(PORT, HOST, async () => {
 // Watchdog: bot gir jaye to panel khud utha de (24x7 on rakhne ka asli kaam).
 setInterval(async () => {
   if (child || !wantRunning) return;
+  if (fs.existsSync(CLOUD_LOCK)) return;
   if (await lockBusy()) return;
   panelLog('bot missing, auto-starting afk.js');
   spawnBot();

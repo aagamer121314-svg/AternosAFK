@@ -1,0 +1,8 @@
+Cloud 24/7 mode ON.
+
+Is file ke rehte local guard/watch/panel koi local bot start nahi karte,
+kyunki cloud (GitHub Actions) wahi naam XpFarmer se server pe rehta hai aur
+duplicate login pe dono ek dusre ko kick karte hain.
+
+Local bot wapas chalana ho to: is file ko delete karo (ya rename karo),
+phir guard.js / web.js start karo.
