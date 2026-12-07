@@ -1498,17 +1498,23 @@ async function gotoGoal(goal, timeoutMs = 16000) {
           return;
         }
         const now = Date.now();
+        let progressed = false;
         if (hasGoalXZ) {
           const d = Math.hypot(bot.entity.position.x - gx, bot.entity.position.z - gz);
           if (d < lastDist - 0.35) {
             lastDist = d;
-            lastProgressAt = now;
+            progressed = true;
           }
-        } else if (bot.entity.position.distanceTo(lastPos) > 0.4) {
-          lastPos = bot.entity.position.clone();
-          lastProgressAt = now;
         }
-        if (now - lastProgressAt > 8000) {
+        // Snow/step par pathfinder kai baar jump karta hai par goal doori kam
+        // nahi hoti — isliye actual movement ko bhi progress maano.
+        if (bot.entity.position.distanceTo(lastPos) > 0.35) {
+          lastPos = bot.entity.position.clone();
+          progressed = true;
+        }
+        if (progressed) lastProgressAt = now;
+        // 12s tak na hilna sach me stuck hai; tab fallback chalao.
+        if (now - lastProgressAt > 12000) {
           try { bot.pathfinder.setGoal(null); } catch (e) {}
           abortReject(new Error('no progress'));
         }
@@ -1973,7 +1979,11 @@ function attackCooldownMs() {
 }
 
 function clearMoveControls() {
-  for (const s of ['forward', 'back', 'left', 'right', 'sprint', 'jump', 'sneak']) {
+  // Xp farmer me crouch kabhi na chhoote — sneak ko clear list se bahar rakha hai.
+  const states = xpFarmerOn
+    ? ['forward', 'back', 'left', 'right', 'sprint', 'jump']
+    : ['forward', 'back', 'left', 'right', 'sprint', 'jump', 'sneak'];
+  for (const s of states) {
     try { bot.setControlState(s, false); } catch (e) {}
   }
 }
@@ -3403,6 +3413,7 @@ async function marchTo(target, gen) {
 
 async function runXpFarmer(gen) {
   if (!bot || !bot.entity) return;
+  startSneakKeeper();
   const target = new Vec3(XP_FARMER.x, XP_FARMER.y, XP_FARMER.z);
   log(`xp farmer: ${XP_FARMER.name} ko ${XP_FARMER.x},${XP_FARMER.y},${XP_FARMER.z} pe le ja raha hoon`);
   queueChat(`Xp farmer on: ${XP_FARMER.name} ${Math.round(XP_FARMER.x)},${XP_FARMER.y},${Math.round(XP_FARMER.z)} pe shift karke aage-peeche chalega.`);
@@ -4267,6 +4278,13 @@ async function executeAction(action, args, job) {
       return;
     }
     stopWood();
+  }
+  // Gear recovery background me chal rahi ho aur owner naya task de to
+  // dono ek saath bot ko chalane lagte hain — recovery cancel karo.
+  if (gearBusy && movementTasks.has(action) && action !== 'gear' && job.isOwner) {
+    gearGen++;
+    gearBusy = false;
+    log(`gear recovery cancelled (naya task: ${action})`);
   }
 
   try {
@@ -5304,6 +5322,29 @@ async function connectIfOwnerOnline() {
 }
 
 // Game me rehte hue owner nikal gaya to bot bhi leave kare.
+// Crouch pakad ke rakho: pathfinder/unstick controls clear karte hain, isliye
+// har 500ms me sneak dubara on karte hain aur ek baar server pose verify karte hain.
+let sneakKeeperTimer = null;
+function startSneakKeeper() {
+  if (sneakKeeperTimer) return;
+  sneakKeeperTimer = setInterval(() => {
+    if (!xpFarmerOn || !bot || !bot.entity) return;
+    try {
+      bot.setControlState('sneak', true);
+    } catch (e) {}
+  }, 500);
+  setTimeout(() => {
+    if (!bot || !bot.entity) return;
+    const md = bot.entity.metadata;
+    const flags = md && typeof md === 'object' ? md[0] : null;
+    log(
+      `xp farmer: crouch ${
+        typeof flags === 'number' ? ((flags & 0x02) ? 'ON (server pose sneak)' : 'OFF (server pose standing)') : 'set'
+      }`
+    );
+  }, 4000);
+}
+
 function startOwnerWatcher() {
   if (ownerWatchTimer) return;
   ownerWatchTimer = setInterval(() => {
@@ -5404,6 +5445,7 @@ function connect() {
     if (xpFarmerOn) {
       // Xp farmer mode me rotation/grind/auto-rescue band — bas shift + chalna.
       startOwnerWatcher();
+      startSneakKeeper();
       void runXpFarmer(++xpFarmerGen);
       return;
     }
