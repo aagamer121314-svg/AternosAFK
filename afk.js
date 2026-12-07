@@ -23,6 +23,9 @@ const LANDMARKS_FILE = path.join(DIR, 'landmarks.json');
 const DEFAULT_SEED = '-5930708049228607585';
 // Dedicated AFK bot: ek jagah shift (crouch) karke aage-peeche chalta rehta hai, 24/7.
 const XP_FARMER = { name: 'XpFarmer', x: 703.697, y: 19, z: 1717.49 };
+// Owner gate: XpFarmer sirf tab game me aaye jab AyaanXDeathh online ho, warna bahar rahe.
+const OWNER_GATE_NAME = 'AyaanXDeathh';
+const OWNER_POLL_MS = 45000;
 
 const CONFIG = {
   host: 'LoLSmpReunited.aternos.me',
@@ -127,8 +130,12 @@ const treeBlacklist = new Map();
 // hai). Aise spot ko kuch der avoid karo aur chunk reload karwao.
 const desyncSpots = [];
 let desyncTpTimes = [];
+let desyncLastY = null;
 let desyncEscaping = false;
 let lastDesyncEscapeAt = 0;
+let lastHomeUsed = null;
+let lastHomePos = null;
+const homeCooldown = new Map();
 
 function markDesyncSpot(pos) {
   if (!pos) return;
@@ -178,6 +185,11 @@ let trees = {};
 let treesLoaded = false;
 let lastTreeScanAt = 0;
 let xpFarmerOn = false;
+let ownerWatchTimer = null;
+let ownerJoinedAt = 0;
+let ownerPollBusy = false;
+let ownerLastLogAt = 0;
+let mcPingLib = null;
 let xpFarmerGen = 0;
 
 // Pro survival state
@@ -361,7 +373,7 @@ function scheduleReconnect(delay, reason) {
   log(`Reconnect in ${Math.round(delay / 1000)}s (${reason})`);
   reconnectTimer = setTimeout(() => {
     reconnectTimer = null;
-    connect();
+    connectIfOwnerOnline();
   }, delay);
 }
 
@@ -1816,12 +1828,13 @@ async function craftStarterGear(gen) {
     const mcData = require('minecraft-data')(bot.version);
     await convertLogsToPlanks(gen);
     let tableBlock = bot.findBlock({ matching: (b) => b && b.name === 'crafting_table', maxDistance: 48 });
-    // Table hai to 7 planks (sticks + pickaxe + sword), warna 11 (table bhi banana hai).
-    const needPlanks = tableBlock ? 7 : 11;
+    // Sticks ke liye 4 planks, pickaxe 3, sword 2 (+ naya table 4).
+    const needPlanks = tableBlock ? 9 : 13;
     log(`gear craft: start planks=${countPlanks()} logs=${countLogs()} table=${tableBlock ? 'yes' : 'no'}`);
+    await syncCraftWindow();
 
     let guard = 0;
-    while (countLogs() * 4 + countPlanks() < needPlanks && guard++ < 10) {
+    while (countLogs() * 4 + countPlanks() < needPlanks && guard++ < 12) {
       if (gen !== gearGen || !bot || !bot.entity) return false;
       const pos = findNearestTreeLog(48);
       if (!pos) {
@@ -1830,23 +1843,35 @@ async function craftStarterGear(gen) {
         else await wanderRandom(16);
         continue;
       }
-      await chopLogAt(pos);
-      await collectNearbyItems(8, true);
+      const chopped = await chopLogAt(pos);
+      if (!chopped) blacklistTree(pos);
+      // Fast-mode door wale drops skip kar deta hai — logs yahin girte hain.
+      await collectNearbyItems(8);
       // Tree ke base par seedha chal ke drops uthane ki koshish.
-      try { await walkToward(pos, 1200); } catch (e) {}
-      await collectNearbyItems(6, true);
+      try { await walkToward(pos, 1400); } catch (e) {}
+      await collectNearbyItems(6);
     }
 
     await convertLogsToPlanks(gen);
-    if (countPlanks() < 2 && countSticks() < 1) {
+    await flushCraftWindows();
+    await syncCraftWindow();
+    if (countPlanks() < 2 && countSticks() < 2) {
       log(`gear: wood kam hai (planks=${countPlanks()}, logs=${countLogs()}), craft cancel`);
       return false;
     }
 
-    // Sticks pehle (2 planks), phir table (4 planks), phir tools.
+    // Sticks (2 planks = 4 sticks). 5 chahiye: pickaxe 2 + sword 1 + axe 2.
     const stickItem = mcData.itemsByName.stick;
     log(`gear craft: sticks start, planks=${countPlanks()} sticks=${countSticks()}`);
-    const sticksOk = await craftAndVerify('stick', stickItem.id, null, gen, 4);
+    let sticksOk = countSticks() >= 2;
+    let stickGuard = 0;
+    while (countSticks() < 5 && countPlanks() >= 2 && stickGuard++ < 2) {
+      const had = countSticks();
+      const ok = await craftAndVerify('stick', stickItem.id, null, gen, had + 1);
+      if (!ok) break;
+      sticksOk = true;
+      await flushCraftWindows();
+    }
     log(`gear craft: sticks ${sticksOk ? 'ok' : 'failed'}, inv=${invSummary()}`);
 
     // Pehle paas me pehle se bani crafting table dhundo (village/base me milti hai).
@@ -1865,6 +1890,7 @@ async function craftStarterGear(gen) {
     if (tableBlock) log(`gear craft: existing table @ ${tableBlock.position}`);
 
     const tableItem = mcData.itemsByName.crafting_table;
+    await flushCraftWindows();
     log(`gear craft: table start, planks=${countPlanks()}`);
     let tablePlaced = false;
     if (!tableBlock) {
@@ -1880,6 +1906,7 @@ async function craftStarterGear(gen) {
       tableBlock = bot.findBlock({ matching: (b) => b && b.name === 'crafting_table', maxDistance: 8 });
     }
     log(`gear craft: table placed=${tablePlaced}, block=${tableBlock ? 'yes' : 'no'}, inv=${invSummary()}`);
+    await flushCraftWindows();
 
     for (const toolName of ['wooden_pickaxe', 'wooden_sword', 'wooden_axe']) {
       if (gen !== gearGen) return false;
@@ -2127,11 +2154,20 @@ async function goSafeHome(reason) {
   stopWood();
   stopAreaMine();
   log(`safehome: ${reason} (hp=${bot.health}, food=${bot.food}, pos=${bot.entity.position.toString()})`);
-  for (const h of ['h1', 'h2', 'h3']) {
+  // h2 = snow-free base (crafting table/chest ke paas). h1 snowy forest hai,
+  // isliye use sirf fallback rakha hai.
+  for (const h of ['h2', 'h1', 'h3']) {
     if (!bot || !bot.entity) return false;
+    const cool = homeCooldown.get(h) || 0;
+    if (Date.now() < cool) {
+      log(`safehome: ${h} desync ke liye cooldown me hai, skip`);
+      continue;
+    }
     doCommand('home', h);
     await sleep(3500);
     if (!bot || !bot.entity) return false;
+    lastHomeUsed = h;
+    lastHomePos = bot.entity.position.clone();
     if (!findThreat(9) && !nearestPlayerEntity(14)) {
       await ensureGear(false, { allowRejoin: false });
       await tryEat();
@@ -2770,8 +2806,13 @@ async function escapeDesync(reason) {
   const at = bot.entity.position.clone();
   lastDesyncEscapeAt = Date.now();
   try {
-    log(`desync: ${reason} at ${at.toString()} — /spawn se bahar nikal raha hoon`);
+    log(`desync: ${reason} at ${at.toString()} — safe home par nikal raha hoon`);
     markDesyncSpot(at);
+    // Jis home par ye trap hua use 10 min ke liye avoid karo.
+    if (lastHomeUsed && lastHomePos && at.distanceTo(lastHomePos) < 8) {
+      homeCooldown.set(lastHomeUsed, Date.now() + 600000);
+      log(`desync: home ${lastHomeUsed} 10 min ke liye avoid`);
+    }
     clearMoveControls();
     stopGrind();
     stopWood();
@@ -2779,12 +2820,20 @@ async function escapeDesync(reason) {
     stopAutoWork('desync');
     try { bot.pathfinder.setGoal(null); } catch (e) {}
 
-    // Reconnect se better: server ke /spawn par jao. Ye door hai, chunks
-    // naye load hote hain, aur Paper ka teleport loop turant khatam ho jata hai.
-    doCommand('spawn');
-    await sleep(6500);
+    // Pehle h2 (snow-free base). Wahan bhi teleport na ho to /spawn.
+    doCommand('home', 'h2');
+    await sleep(5500);
     if (!bot || !bot.entity) return;
     desyncTpTimes = [];
+    desyncLastY = null;
+    if (at.distanceTo(bot.entity.position) < 20) {
+      log('desync: h2 ne bhi nahi khola, /spawn ja raha hoon');
+      doCommand('spawn');
+      await sleep(6500);
+      if (!bot || !bot.entity) return;
+    }
+    lastHomePos = bot.entity.position.clone();
+    lastHomeUsed = 'h2';
     log(`desync: escaped at ${bot.entity.position.toString()}`);
   } catch (e) {
     log('desync escape error:', e && e.message ? e.message : e);
@@ -5181,6 +5230,95 @@ function onSpawnPro() {
   }, 3200);
 }
 
+// ===== Owner gate =====
+// Farmer mode me join karne se pehle server ping se dekh lete hain ke owner online hai ya nahi.
+function getPingLib() {
+  if (mcPingLib) return mcPingLib;
+  try {
+    mcPingLib = require('minecraft-protocol');
+  } catch (e) {
+    log('owner gate: minecraft-protocol nahi mila — bina gate join karunga:', e.message);
+  }
+  return mcPingLib;
+}
+
+function pingServerPlayers() {
+  const lib = getPingLib();
+  if (!lib) return Promise.resolve('noping');
+  return new Promise((resolve) => {
+    try {
+      lib.ping(
+        { host: CONFIG.host, port: CONFIG.port, version: CONFIG.version, closeTimeout: 8000 },
+        (err, res) => {
+          if (err || !res || !res.players) {
+            resolve(null);
+            return;
+          }
+          const names = (res.players.sample || []).map((p) => String(p && p.name ? p.name : '').toLowerCase());
+          resolve({ online: res.players.online || 0, names });
+        }
+      );
+    } catch (e) {
+      resolve(null);
+    }
+  });
+}
+
+// Game ke andar player list se owner check (leave karne ke liye).
+function ownerInGame() {
+  if (!bot || !bot.players) return false;
+  const want = OWNER_GATE_NAME.toLowerCase();
+  return Object.keys(bot.players).some((n) => n.toLowerCase() === want);
+}
+
+async function ownerSeenOnServer() {
+  const info = await pingServerPlayers();
+  if (info === 'noping') return true; // check hi nahi kar sakte — purana behaviour
+  if (!info) return false; // server band/sleep — owner bhi join nahi kar sakta
+  return info.names.includes(OWNER_GATE_NAME.toLowerCase());
+}
+
+// Farmer mode me join se pehle owner ka intezaar.
+async function connectIfOwnerOnline() {
+  if (!xpFarmerOn) {
+    connect();
+    return;
+  }
+  if (ownerPollBusy) return;
+  ownerPollBusy = true;
+  try {
+    const online = await ownerSeenOnServer();
+    if (!online) {
+      if (!ownerLastLogAt || Date.now() - ownerLastLogAt > 300000) {
+        ownerLastLogAt = Date.now();
+        log(`owner gate: ${OWNER_GATE_NAME} game me nahi hai — bot bahar rahega (${Math.round(OWNER_POLL_MS / 1000)}s me dubara check)`);
+      }
+      scheduleReconnect(OWNER_POLL_MS, 'owner offline');
+      return;
+    }
+    log(`owner gate: ${OWNER_GATE_NAME} online hai — bot join kar raha hai`);
+    connect();
+  } finally {
+    ownerPollBusy = false;
+  }
+}
+
+// Game me rehte hue owner nikal gaya to bot bhi leave kare.
+function startOwnerWatcher() {
+  if (ownerWatchTimer) return;
+  ownerWatchTimer = setInterval(() => {
+    if (!xpFarmerOn || !bot || !bot.entity) return;
+    if (Date.now() - ownerJoinedAt < 30000) return; // player list load hone do
+    if (ownerInGame()) return;
+    log(`owner gate: ${OWNER_GATE_NAME} game me nahi hai — bot leave kar raha hoon`);
+    clearMoveControls();
+    xpFarmerGen++;
+    try {
+      bot.quit('owner-offline');
+    } catch (e) {}
+  }, 20000);
+}
+
 function connect() {
   if (connecting) return;
   connecting = true;
@@ -5215,17 +5353,31 @@ function connect() {
     if (n) log(`snow collision patch: ${n} states`);
   });
 
-  // Paper "moved wrongly" loop: server har tick position correct karta hai.
-  // 4s me 8+ teleports = bot ek jagah desync trap me phansa hai.
+  // Paper "moved wrongly" loop ka signature: server bot ko baar-baar wahi
+  // fractional Y par correct karta hai (snow layer) aur bot airborne rehta hai.
+  // Normal walking par bhi position packets aate hain, isliye sirf Y-pattern dekho.
   try {
-    bot._client.on('position', () => {
+    bot._client.on('position', (p) => {
       if (!bot || !bot.entity || desyncEscaping) return;
       const now = Date.now();
-      desyncTpTimes.push(now);
-      while (desyncTpTimes.length && now - desyncTpTimes[0] > 4000) desyncTpTimes.shift();
-      if (desyncTpTimes.length >= 8) {
+      const frac = Math.abs(p.y - Math.round(p.y));
+      const airborne = bot.entity.onGround === false;
+      if (frac > 0.15 && airborne && Math.abs(p.y) > 1) {
+        if (desyncLastY !== null && Math.abs(p.y - desyncLastY) < 0.05) {
+          desyncTpTimes.push(now);
+        } else {
+          desyncTpTimes = [now];
+        }
+        desyncLastY = p.y;
+        while (desyncTpTimes.length && now - desyncTpTimes[0] > 4000) desyncTpTimes.shift();
+        if (desyncTpTimes.length >= 6) {
+          desyncTpTimes = [];
+          desyncLastY = null;
+          void escapeDesync(`server y=${p.y.toFixed(2)} teleport loop`);
+        }
+      } else {
         desyncTpTimes = [];
-        void escapeDesync('server teleport spam');
+        desyncLastY = null;
       }
     });
   } catch (e) {}
@@ -5235,6 +5387,7 @@ function connect() {
     rotating = false;
     lastTick = Date.now();
     desyncTpTimes = [];
+    desyncLastY = null;
     patchSnowCollision();
     // Health/food packets spawn ke turant baad 0 aa sakte hain — false low-HP actions rok do.
     spawnGraceUntil = Date.now() + 8000;
@@ -5244,11 +5397,13 @@ function connect() {
     recordTreesNearby(24);
     const dim = bot.game && bot.game.dimension ? bot.game.dimension : '?';
     log('spawned at', bot.entity && bot.entity.position ? bot.entity.position.toString() : '?', 'dimension=' + dim);
+    ownerJoinedAt = Date.now();
     setupPathfinder();
     startActions();
     startCommandFileWatcher();
     if (xpFarmerOn) {
       // Xp farmer mode me rotation/grind/auto-rescue band — bas shift + chalna.
+      startOwnerWatcher();
       void runXpFarmer(++xpFarmerGen);
       return;
     }
@@ -5394,7 +5549,7 @@ function acquireLock() {
   log('=== Aternos AFK keeper starting ===');
   log(`bot=${CONFIG.username} ai=${GEMINI_KEY ? `gemini(${CONFIG.geminiModels.join(' -> ')})` : 'rule-based only'} rotation=${Math.round(CONFIG.rotationIntervalMs / 60000)}m`);
   if (!GEMINI_KEY) log('ai: gemini key nahi mili — bot sirf rule-based reply dega');
-  connect();
+  connectIfOwnerOnline();
 
   // GitHub Actions job limit se pehle clean exit (naya job turant reconnect karega).
   if (CONFIG.maxRuntimeMin > 0) {
