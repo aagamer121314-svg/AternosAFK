@@ -71,7 +71,7 @@ jobs:
         run: |
           git config user.name "AyaanXBot"
           git config user.email "bot@users.noreply.github.com"
-          for f in state.json biomes.json trees.json seed.txt; do
+          for f in state.json biomes.json trees.json seed.txt landmarks.json; do
             if [ -f "$f" ]; then git add -f "$f"; fi
           done
           if git diff --cached --quiet; then
