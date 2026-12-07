@@ -122,13 +122,39 @@ let moveSample = { key: '', at: 0, stuck: 0 };
 let airSince = 0;
 const treeBlacklist = new Map();
 
+// Server/client position desync: snow layer ki height client se match na ho to
+// Paper bot ko har tick wapas teleport karta rehta hai (bot ek jagah jam jata
+// hai). Aise spot ko kuch der avoid karo aur chunk reload karwao.
+const desyncSpots = [];
+let desyncTpTimes = [];
+let desyncEscaping = false;
+let lastDesyncEscapeAt = 0;
+
+function markDesyncSpot(pos) {
+  if (!pos) return;
+  desyncSpots.push({ x: pos.x, y: pos.y, z: pos.z, at: Date.now() });
+  while (desyncSpots.length > 20) desyncSpots.shift();
+}
+
+function nearDesyncSpot(pos) {
+  if (!pos) return false;
+  const now = Date.now();
+  for (const s of desyncSpots) {
+    if (now - s.at > 600000) continue;
+    if (Math.hypot(pos.x - s.x, pos.z - s.z) <= 3) return true;
+  }
+  return false;
+}
+
 function isTreeBlacklisted(pos) {
   const key = `${pos.x},${pos.y},${pos.z}`;
   const at = treeBlacklist.get(key);
-  if (!at) return false;
+  if (!at) {
+    return nearDesyncSpot(pos);
+  }
   if (Date.now() - at > 120000) {
     treeBlacklist.delete(key);
-    return false;
+    return nearDesyncSpot(pos);
   }
   return true;
 }
@@ -210,6 +236,27 @@ function log(...args) {
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+// prismarine-physics snow layer ki pehli state ko "empty" collision deta hai.
+// Isse client bot snow par 0.125 neeche rehta hai aur Paper use "moved wrongly"
+// bol kar har tick wapas kheenchta hai. Collision shapes ko sahi kar do.
+function patchSnowCollision() {
+  if (!bot || !bot.registry) return 0;
+  try {
+    const reg = bot.registry;
+    const snow = reg.blocksByName && reg.blocksByName.snow;
+    if (!snow) return 0;
+    for (let i = 0; i < 8; i++) {
+      const st = reg.blocksByStateId[snow.minStateId + i];
+      if (!st) continue;
+      if (!st.stateShapes) st.stateShapes = [];
+      st.stateShapes[i] = [[0, 0, 0, 1, (i + 1) / 8, 1]];
+    }
+    return 8;
+  } catch (e) {
+    return 0;
+  }
 }
 
 function clip(text, n) {
@@ -2679,6 +2726,7 @@ async function autoRescue() {
 
   // Pathfinder fail hua, par bot chal sakta hai? Seedha 2s manual walk test.
   await walkToward(new Vec3(start.x + 3, start.y, start.z + 3), 2000);
+  if (!bot || !bot.entity) return;
   if (start.distanceTo(bot.entity.position) > 1.5) return;
 
   // Sach me boxed? Feet+head dono solid ya charo taraf 2-high deewar.
@@ -2711,6 +2759,38 @@ async function autoRescue() {
   doCommand('spawn');
   await sleep(5000);
   log(`rescue: /spawn ke baad position ${bot && bot.entity ? bot.entity.position.toString() : '?'}`);
+}
+
+// Chunk desync se bot ek hi jagah server-teleport loop me phans jata hai.
+// /spawn door jaakar chunks unload karao, phir home wapas — server fresh
+// block data bhejta hai aur trap khatam ho jata hai.
+async function escapeDesync(reason) {
+  if (!bot || !bot.entity || desyncEscaping) return;
+  desyncEscaping = true;
+  const at = bot.entity.position.clone();
+  lastDesyncEscapeAt = Date.now();
+  try {
+    log(`desync: ${reason} at ${at.toString()} — /spawn se bahar nikal raha hoon`);
+    markDesyncSpot(at);
+    clearMoveControls();
+    stopGrind();
+    stopWood();
+    stopAreaMine();
+    stopAutoWork('desync');
+    try { bot.pathfinder.setGoal(null); } catch (e) {}
+
+    // Reconnect se better: server ke /spawn par jao. Ye door hai, chunks
+    // naye load hote hain, aur Paper ka teleport loop turant khatam ho jata hai.
+    doCommand('spawn');
+    await sleep(6500);
+    if (!bot || !bot.entity) return;
+    desyncTpTimes = [];
+    log(`desync: escaped at ${bot.entity.position.toString()}`);
+  } catch (e) {
+    log('desync escape error:', e && e.message ? e.message : e);
+  } finally {
+    setTimeout(() => { desyncEscaping = false; }, 8000);
+  }
 }
 
 // "surface" — cave/hole me phansa bot ko upar zameen par le jao (pillar up).
@@ -3899,7 +3979,7 @@ async function craftWoodenAxe(gen) {
 
     // 3 logs chahiye: table + sticks + axe ke liye.
     let guard = 0;
-    while (countLogs() < 3 && guard < 8) {
+    while (countLogs() < 3 && guard < 12) {
       if (gen !== woodGen) return null;
       guard++;
       const pos = findNearestTreeLog(64);
@@ -3907,7 +3987,10 @@ async function craftWoodenAxe(gen) {
         await wanderRandom(16);
         continue;
       }
-      await chopLogAt(pos);
+      const ok = await chopLogAt(pos);
+      // Reach na ho payi to is tree ko kuch der blacklist karo, warna same
+      // trap tree par 8 baar wahi fail hota rehta hai.
+      if (!ok) blacklistTree(pos);
       await collectNearbyItems(8);
     }
     if (countLogs() < 1) return null;
@@ -5126,12 +5209,33 @@ function connect() {
     }
   }
 
-  bot.on('login', () => log('logged in'));
+  bot.on('login', () => {
+    log('logged in');
+    const n = patchSnowCollision();
+    if (n) log(`snow collision patch: ${n} states`);
+  });
+
+  // Paper "moved wrongly" loop: server har tick position correct karta hai.
+  // 4s me 8+ teleports = bot ek jagah desync trap me phansa hai.
+  try {
+    bot._client.on('position', () => {
+      if (!bot || !bot.entity || desyncEscaping) return;
+      const now = Date.now();
+      desyncTpTimes.push(now);
+      while (desyncTpTimes.length && now - desyncTpTimes[0] > 4000) desyncTpTimes.shift();
+      if (desyncTpTimes.length >= 8) {
+        desyncTpTimes = [];
+        void escapeDesync('server teleport spam');
+      }
+    });
+  } catch (e) {}
 
   bot.on('spawn', () => {
     connecting = false;
     rotating = false;
     lastTick = Date.now();
+    desyncTpTimes = [];
+    patchSnowCollision();
     // Health/food packets spawn ke turant baad 0 aa sakte hain — false low-HP actions rok do.
     spawnGraceUntil = Date.now() + 8000;
     loadBiomes();
