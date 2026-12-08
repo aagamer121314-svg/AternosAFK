@@ -21,7 +21,7 @@ const SEED_FILE = path.join(DIR, 'seed.txt');
 const LANDMARKS_FILE = path.join(DIR, 'landmarks.json');
 // Server ka world seed — offline calculation (slime chunks) ke liye.
 const DEFAULT_SEED = '-5930708049228607585';
-// Dedicated AFK bot: ek jagah shift (crouch) karke aage-peeche chalta rehta hai, 24/7.
+// Dedicated AFK bot: ek jagah shift (crouch) me khada rehta hai, 24/7.
 const XP_FARMER = { name: 'XpFarmer', x: 703.697, y: 19, z: 1717.49 };
 // Owner gate: XpFarmer sirf tab game me aaye jab AyaanXDeathh online ho, warna bahar rahe.
 const OWNER_GATE_NAME = 'AyaanXDeathh';
@@ -742,7 +742,7 @@ Allowed actions:
 - gear: check weapon/pickaxe/armor, aur missing ho to khud recover karo
 - auto: server khali hone par khud grind/mine on/off, args {"on":true}
 - safehome: ghar/homes par safe jao (spawn camp ya low HP me)
-- xpfarmer: dedicated AFK bot XpFarmer ko 703,19,1717 pe shift (crouch) karke kabhi aage kabhi peeche chalata rehta hai 24/7
+- xpfarmer: dedicated AFK bot XpFarmer ko 703,19,1717 pe shift (crouch) me khada rakhta hai 24/7
 - xpfarmerstop: xp farmer band karke normal bot pe wapas
 - stay: postpone the 3-hour bot rotation, args {"hours":1}
 
@@ -3377,7 +3377,7 @@ function doTrees() {
   log(`trees list: ${near.map((t) => `${t.x},${t.y},${t.z}`).join(' ')}`);
 }
 
-// ===== XpFarmer: ek jagah shift karke aage-peeche 24/7 =====
+// ===== XpFarmer: ek jagah sneak me 24/7 =====
 // Door ke target tak chalna: pathfinder unloaded chunks pe path nahi deta,
 // isliye 40-50 block ke chhote steps me chalte hain (chunks khud load hote hain).
 async function marchTo(target, gen) {
@@ -3416,14 +3416,14 @@ async function runXpFarmer(gen) {
   startSneakKeeper();
   const target = new Vec3(XP_FARMER.x, XP_FARMER.y, XP_FARMER.z);
   log(`xp farmer: ${XP_FARMER.name} ko ${XP_FARMER.x},${XP_FARMER.y},${XP_FARMER.z} pe le ja raha hoon`);
-  queueChat(`Xp farmer on: ${XP_FARMER.name} ${Math.round(XP_FARMER.x)},${XP_FARMER.y},${Math.round(XP_FARMER.z)} pe shift karke aage-peeche chalega.`);
+  queueChat(`Xp farmer on: ${XP_FARMER.name} ${Math.round(XP_FARMER.x)},${XP_FARMER.y},${Math.round(XP_FARMER.z)} pe shift (crouch) me khada rahega.`);
   await marchTo(target, gen);
   if (gen !== xpFarmerGen || !xpFarmerOn) return;
   const p0 = bot.entity.position;
   const near = Math.hypot(p0.x - XP_FARMER.x, p0.z - XP_FARMER.z) < 3;
   log(`xp farmer: loop start (spot pe ${near ? 'pahunch gaya' : 'nahi pahunch paya, wahin se loop'})`);
 
-  let dirForward = true;
+  let lastLook = 0;
   while (gen === xpFarmerGen && xpFarmerOn) {
     // Death/respawn ke baad bhi loop chalta rahe (24/7 ka asli matlab).
     if (!bot || !bot.entity) {
@@ -3433,29 +3433,39 @@ async function runXpFarmer(gen) {
     try {
       const p = bot.entity.position;
       const away = Math.hypot(p.x - XP_FARMER.x, p.z - XP_FARMER.z);
-      // Spot se door ho gaya (respawn/knockback) to wapas aao — door ho to march.
-      if (away > 20) {
+      // Sirf tab chalo jab koi dhakka/knockback spot se hata de.
+      if (away > 8) {
         log(`xp farmer: spot se ${Math.round(away)} blocks door hoon, wapas chal raha hoon`);
         await marchTo(new Vec3(XP_FARMER.x, XP_FARMER.y, XP_FARMER.z), gen);
-      } else if (away > 4 && ensurePathfinder()) {
+      } else if (away > 1.6 && ensurePathfinder()) {
         try {
-          await gotoGoal(new pathfinderLib.goals.GoalNear(XP_FARMER.x, XP_FARMER.y, XP_FARMER.z, 1), 30000);
+          await gotoGoal(new pathfinderLib.goals.GoalNear(XP_FARMER.x, XP_FARMER.y, XP_FARMER.z, 1), 12000);
         } catch (e) {}
       }
-      // Shift pakde raho (crouch), aur kabhi aage kabhi peeche.
+
+      // Spot par: bas crouch pakde khada raho. Aage-peeche nahi chalna.
+      bot.setControlState('forward', false);
+      bot.setControlState('back', false);
+      bot.setControlState('left', false);
+      bot.setControlState('right', false);
+      bot.setControlState('jump', false);
+      bot.setControlState('sprint', false);
       bot.setControlState('sneak', true);
-      const ctrl = dirForward ? 'forward' : 'back';
-      bot.setControlState(ctrl, true);
-      await sleep(300 + Math.random() * 250);
-      bot.setControlState(ctrl, false);
-      if (!runXpFarmer.lastLog || Date.now() - runXpFarmer.lastLog > 30000) {
+
+      // Anti-AFK: position badle bina sirf gardan ghumao + haath hilao.
+      if (Date.now() - lastLook > 25000 + Math.random() * 10000) {
+        lastLook = Date.now();
+        try { bot.look((bot.entity.yaw || 0) + (Math.random() - 0.5) * 1.2, 0, false); } catch (e) {}
+        try { bot.swingArm('right'); } catch (e) {}
+      }
+
+      if (!runXpFarmer.lastLog || Date.now() - runXpFarmer.lastLog > 60000) {
         runXpFarmer.lastLog = Date.now();
         const pp = bot.entity.position;
-        log(`xp farmer: chal raha hoon at ${pp.x.toFixed(1)},${pp.y.toFixed(1)},${pp.z.toFixed(1)}`);
+        log(`xp farmer: spot par sneak me khada hoon at ${pp.x.toFixed(1)},${pp.y.toFixed(1)},${pp.z.toFixed(1)}`);
       }
-      dirForward = !dirForward;
     } catch (e) {}
-    await sleep(2500 + Math.random() * 2500);
+    await sleep(1500 + Math.random() * 1000);
   }
   clearMoveControls();
   log('xp farmer: loop band');
@@ -4491,7 +4501,7 @@ function handleChat(username, message, isWhisper) {
   const raw = String(message || '').trim();
   if (!raw) return;
 
-  // Xp farmer kisi se baat nahi karta aur koi kaam nahi karta — bas aage-peeche chalta hai.
+  // Xp farmer kisi se baat nahi karta aur koi kaam nahi karta - bas sneak me khada rehta hai.
   if (xpFarmerOn) return;
 
   // ClearLag/Server jaise plugin messages ko ignore karo.
@@ -4845,6 +4855,20 @@ async function proMovementTick() {
       return;
     }
 
+    // Xp farmer ko bilkul standing-still chahiye. Stuck-recovery, jump, dig,
+    // pillar-escape — kuch mat karo, warna bot apne farm spot se chala jata hai.
+    if (xpFarmerOn) {
+      try { bot.setControlState('sneak', true); } catch (e) {}
+      try { bot.setControlState('forward', false); } catch (e) {}
+      try { bot.setControlState('back', false); } catch (e) {}
+      try { bot.setControlState('left', false); } catch (e) {}
+      try { bot.setControlState('right', false); } catch (e) {}
+      try { bot.setControlState('jump', false); } catch (e) {}
+      try { bot.setControlState('sprint', false); } catch (e) {}
+      moveSample = { key: '', at: 0, stuck: 0, stuckSince: 0 };
+      return;
+    }
+
     // Paani me phansa hai? Pathfinder paani se nahi nikal pata — kinare ka block tod ke bahar jao.
     const inWater = (feet && /water/.test(feet.name)) || (head && /water/.test(head.name));
     if (inWater) {
@@ -5140,12 +5164,15 @@ function startActions() {
         void equipBestArmor();
         void equipOffhand();
         const woodReady = countLogs() > 0 || countPlanks() >= 5;
-        if (!bestWeapon() || (!findPickaxe() && woodReady)) void ensureGear();
+        if (!xpFarmerOn && (!bestWeapon() || (!findPickaxe() && woodReady))) void ensureGear();
       }
 
       if ((typeof bot.food === 'number' && bot.food <= 14) || (typeof bot.health === 'number' && bot.health <= 14)) {
         if (Date.now() - lastEatAt > 6000) void tryEat();
       }
+
+      // Xp farmer ko spot par hi khada rehna hai — fight/flee/food-hunt nahi.
+      if (xpFarmerOn) return;
 
       // Khana khatam aur bhookh zyada — paas ka janwar shikaar karo.
       if (typeof bot.food === 'number' && bot.food <= 10 && !hasFoodItem() && !fightActive && Date.now() - lastFoodHuntAt > 20000) {
@@ -5443,7 +5470,7 @@ function connect() {
     startActions();
     startCommandFileWatcher();
     if (xpFarmerOn) {
-      // Xp farmer mode me rotation/grind/auto-rescue band — bas shift + chalna.
+      // Xp farmer mode me rotation/grind/auto-rescue band - bas shift me spot par khada rehna.
       startOwnerWatcher();
       startSneakKeeper();
       void runXpFarmer(++xpFarmerGen);
