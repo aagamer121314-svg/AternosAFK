@@ -7,5 +7,14 @@
       "dimension": "overworld",
       "foundAt": 1796665817169
     }
+  ],
+  "dungeon": [
+    {
+      "x": 703,
+      "y": 19,
+      "z": 1717,
+      "dimension": "overworld",
+      "foundAt": 1796750358378
+    }
   ]
 }
