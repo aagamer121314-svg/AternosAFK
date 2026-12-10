@@ -33,8 +33,8 @@ function isOwnerGateName(name) {
 }
 
 const CONFIG = {
-  host: 'LoLSmpReunited.aternos.me',
-  port: 24464,
+  host: 'lolsmpreunited.mcsh.gg',
+  port: 25565,
   username: '',
   auth: 'offline',
   version: '1.21.11',
