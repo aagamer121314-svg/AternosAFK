@@ -57,8 +57,8 @@ jobs:
 
       - name: Run bot
         env:
-          MC_HOST: LoLSmpReunited.aternos.me
-          MC_PORT: '24464'
+          MC_HOST: lolsmpreunited.mcsh.gg
+          MC_PORT: '25565'
           MC_AUTH: offline
           MC_VERSION: '1.21.11'
           BOT_NAMES: ${{ github.event.inputs.bot_names || 'AyaanXBot1,AyaanXBot2,AyaanXBot3,AyaanXBot4' }}
