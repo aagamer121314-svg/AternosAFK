@@ -84,6 +84,8 @@ if (process.env.BOT_NAMES) {
   const names = process.env.BOT_NAMES.split(',').map((s) => s.trim()).filter(isValidBotName);
   if (names.length) CONFIG.botNames = names;
 }
+// Multi-bot mode: har job ka apna slot (1..N) aur apna fixed naam. Rotation band.
+CONFIG.botSlot = Number(process.env.BOT_SLOT) || 0;
 
 // Bot names fixed hain: AyaanXBot1..4. Har 3 ghante inhi 4 ke beech naam rotate hota hai.
 const FIXED_BOT_NAMES = ['AyaanXBot1', 'AyaanXBot2', 'AyaanXBot3', 'AyaanXBot4'];
@@ -450,6 +452,12 @@ function loadState() {
 
   // Xp farmer mode on hai to usi naam se connect hoga.
   if (xpFarmerOn) CONFIG.username = XP_FARMER.name;
+
+  // Multi-bot mode: slot ka apna fixed naam, koi rotation nahi.
+  if (CONFIG.botSlot > 0) {
+    xpFarmerOn = false;
+    CONFIG.username = CONFIG.botNames[(CONFIG.botSlot - 1) % CONFIG.botNames.length];
+  }
   rotationIndex = Math.max(0, CONFIG.botNames.indexOf(CONFIG.username));
   if (namesChanged) {
     log(`bot names fixed: ${CONFIG.botNames.join(', ')}`);
@@ -458,6 +466,7 @@ function loadState() {
 }
 
 function saveState() {
+  if (CONFIG.botSlot > 0) return;
   try {
     fs.writeFileSync(STATE_FILE, JSON.stringify({
       username: CONFIG.username,
@@ -708,6 +717,7 @@ function nextBotNamePreview() {
 
 function scheduleRotation() {
   clearRotationTimer();
+  if (CONFIG.botSlot > 0) return;
   if (!CONFIG.rotationIntervalMs || CONFIG.botNames.length < 2) return;
 
   const now = Date.now();

@@ -35,7 +35,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      max-parallel: 1
+      max-parallel: 4
       matrix:
         slot: ${{ fromJSON(github.event.inputs.slots || '[1,2,3,4]') }}
     steps:
@@ -62,12 +62,13 @@ jobs:
           MC_AUTH: offline
           MC_VERSION: '1.21.11'
           BOT_NAMES: ${{ github.event.inputs.bot_names || 'AyaanXBot1,AyaanXBot2,AyaanXBot3,AyaanXBot4' }}
+          BOT_SLOT: ${{ matrix.slot }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           MAX_RUNTIME_MIN: ${{ github.event.inputs.max_minutes || '340' }}
         run: node afk.js
 
       - name: Save bot state
-        if: always()
+        if: always() && matrix.slot == 1
         run: |
           git config user.name "AyaanXBot"
           git config user.email "bot@users.noreply.github.com"
