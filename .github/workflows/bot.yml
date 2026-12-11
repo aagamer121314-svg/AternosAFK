@@ -18,9 +18,9 @@ on:
         required: false
         default: ''
       slots:
-        description: 'Jobs JSON (test: [1], real: [1,2,3,4])'
+        description: 'Jobs JSON (ek hi bot: [1])'
         required: false
-        default: '[1,2,3,4]'
+        default: '[1]'
 
 concurrency:
   group: afk-bot
@@ -35,9 +35,9 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      max-parallel: 4
+      max-parallel: 1
       matrix:
-        slot: ${{ fromJSON(github.event.inputs.slots || '[1,2,3,4]') }}
+        slot: ${{ fromJSON(github.event.inputs.slots || '[1]') }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -62,13 +62,13 @@ jobs:
           MC_AUTH: offline
           MC_VERSION: '1.21.11'
           BOT_NAMES: ${{ github.event.inputs.bot_names || 'AyaanXBot1,AyaanXBot2,AyaanXBot3,AyaanXBot4' }}
-          BOT_SLOT: ${{ matrix.slot }}
+          ROTATION_MINUTES: '60'
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           MAX_RUNTIME_MIN: ${{ github.event.inputs.max_minutes || '340' }}
         run: node afk.js
 
       - name: Save bot state
-        if: always() && matrix.slot == 1
+        if: always()
         run: |
           git config user.name "AyaanXBot"
           git config user.email "bot@users.noreply.github.com"

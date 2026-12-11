@@ -55,7 +55,7 @@ const CONFIG = {
   // 4 bots: AyaanXBot1..4, har 3 ghante naam rotate hota hai aur bot naye naam se reconnect karta hai.
   botCount: 4,
   botNames: [],
-  rotationIntervalMs: 3 * 60 * 60 * 1000,
+  rotationIntervalMs: 60 * 60 * 1000,
   rotationReconnectDelay: 4000,
 
   chatCooldownMs: 1200,
@@ -86,6 +86,10 @@ if (process.env.BOT_NAMES) {
 }
 // Multi-bot mode: har job ka apna slot (1..N) aur apna fixed naam. Rotation band.
 CONFIG.botSlot = Number(process.env.BOT_SLOT) || 0;
+if (process.env.ROTATION_MINUTES) {
+  const m = Number(process.env.ROTATION_MINUTES);
+  if (m > 0) CONFIG.rotationIntervalMs = m * 60 * 1000;
+}
 
 // Bot names fixed hain: AyaanXBot1..4. Har 3 ghante inhi 4 ke beech naam rotate hota hai.
 const FIXED_BOT_NAMES = ['AyaanXBot1', 'AyaanXBot2', 'AyaanXBot3', 'AyaanXBot4'];
