@@ -1,8 +1,9 @@
 name: afk-bot
 
-# 24/7 Aternos AFK bot on GitHub Actions (public repo = free minutes).
-# Ek job max 6h chalti hai; cron 6h pe naya run queue karta hai aur concurrency
-# purane run ke baad hi naya start karta hai, to bot practically 24/7 online rehta hai.
+# 24/7 Aternos AFK bots on GitHub Actions (public repo = free minutes).
+# Do jobs: ek rotating bot (1 ghante par naam badalta hai) aur ek XpFarmer.
+# Ek job max 6h chalti hai; cron 6h pe naya run queue karta hai, isliye dono
+# practically 24/7 online rehte hain.
 
 on:
   schedule:
@@ -18,13 +19,9 @@ on:
         required: false
         default: ''
       slots:
-        description: 'Jobs JSON (ek hi bot: [1])'
+        description: 'Jobs JSON (ek bot: [1])'
         required: false
         default: '[1]'
-
-concurrency:
-  group: afk-bot
-  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -33,6 +30,9 @@ jobs:
   bot:
     timeout-minutes: 355
     runs-on: ubuntu-latest
+    concurrency:
+      group: afk-bot-${{ matrix.slot }}
+      cancel-in-progress: false
     strategy:
       fail-fast: false
       max-parallel: 1
@@ -80,6 +80,60 @@ jobs:
             exit 0
           fi
           git commit -m "bot state $(date -u +%FT%TZ)"
+          for i in 1 2 3; do
+            if git push origin HEAD:main; then exit 0; fi
+            sleep 5
+            git fetch origin main
+            git rebase origin/main || true
+          done
+          echo "state push failed (non-fatal)"
+
+  farmer:
+    timeout-minutes: 355
+    runs-on: ubuntu-latest
+    concurrency:
+      group: afk-farmer
+      cancel-in-progress: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Latest main (state sync)
+        run: |
+          git fetch origin main
+          git reset --hard origin/main
+
+      - name: Node setup
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install deps
+        run: npm ci --omit=dev || npm install --omit=dev
+
+      - name: Run xp farmer
+        env:
+          MC_HOST: lolsmpreunited.mcsh.gg
+          MC_PORT: '25565'
+          MC_AUTH: offline
+          MC_VERSION: '1.21.11'
+          FARMER_OWNER_GATE: '0'
+          MAX_RUNTIME_MIN: ${{ github.event.inputs.max_minutes || '340' }}
+        run: node farmer/afk.js
+
+      - name: Save farmer state
+        if: always()
+        run: |
+          git config user.name "AyaanXBot"
+          git config user.email "bot@users.noreply.github.com"
+          for f in farmer/state.json farmer/biomes.json farmer/trees.json farmer/seed.txt farmer/landmarks.json; do
+            if [ -f "$f" ]; then git add -f "$f"; fi
+          done
+          if git diff --cached --quiet; then
+            echo "No state change"
+            exit 0
+          fi
+          git commit -m "farmer state $(date -u +%FT%TZ)"
           for i in 1 2 3; do
             if git push origin HEAD:main; then exit 0; fi
             sleep 5
