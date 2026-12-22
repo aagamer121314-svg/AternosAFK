@@ -28,7 +28,7 @@ const OWNER_GATE_NAME = 'AyaanXDeathh';
 const OWNER_GATE_NAMES = ['ayaanxdeathh', 'ayaanwarrior0'];
 const OWNER_POLL_MS = 15000;
 // FARMER_OWNER_GATE=0 → owner gate band, farmer hamesha server par rahega.
-const OWNER_GATE_ON = process.env.FARMER_OWNER_GATE !== '0';
+const OWNER_GATE_ON = false; // owner gate hamesha band
 
 function isOwnerGateName(name) {
   return !!name && OWNER_GATE_NAMES.includes(String(name).toLowerCase());
@@ -5614,7 +5614,7 @@ async function ownerSeenOnServer() {
 
 // Farmer mode me join se pehle owner ka intezaar.
 async function connectIfOwnerOnline() {
-  if (!xpFarmerOn || !OWNER_GATE_ON) {
+  if (true) { // owner gate band - hamesha connect
     connect();
     return;
   }

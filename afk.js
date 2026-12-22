@@ -33,7 +33,8 @@ function isOwnerGateName(name) {
 }
 
 const CONFIG = {
-  host: 'lolsmpreunited.mcsh.gg',
+  // Local Paper server (MCServerHost queue hata diya). Public address: playit tunnel.
+  host: '127.0.0.1',
   port: 25565,
   username: '',
   auth: 'offline',
@@ -5611,7 +5612,7 @@ async function ownerSeenOnServer() {
 
 // Farmer mode me join se pehle owner ka intezaar.
 async function connectIfOwnerOnline() {
-  if (!xpFarmerOn) {
+  if (true) { // owner gate band - hamesha connect
     connect();
     return;
   }
@@ -5659,6 +5660,7 @@ function startSneakKeeper() {
 }
 
 function startOwnerWatcher() {
+  return; // owner gate band
   if (ownerWatchTimer) return;
   ownerWatchTimer = setInterval(() => {
     if (!xpFarmerOn || !bot || !bot.entity) return;
@@ -5928,7 +5930,7 @@ function acquireLock() {
       }
       resolve(); // koi doosri error ho to bhi bot chalne do
     });
-    srv.listen(33917, '127.0.0.1', () => {
+    srv.listen(Number(process.env.AFK_LOCK_PORT) || 33917, '127.0.0.1', () => {
       srv.unref();
       resolve();
     });

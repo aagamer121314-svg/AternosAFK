@@ -1,5 +1,5 @@
 {
-  "username": "AyaanXBot1",
+  "username": "AyaanXBot2",
   "botNames": [
     "AyaanXBot1",
     "AyaanXBot2",
@@ -8,6 +8,6 @@
   ],
   "xpFarmer": false,
   "xpHomeReady": false,
-  "rotationDueAt": 0,
+  "rotationDueAt": 1797361354021,
   "grind": null
 }
