@@ -23,7 +23,10 @@ on:
 # khatam hote hi turant start hota hai (cancel nahi hota).
 # Test run (alag bot_names) apne alag group me turant chalta hai.
 concurrency:
-  group: afk-bot-${{ github.event.inputs.bot_names != '' && 'test' || '24x7' }}
+  # schedule + chain-dispatch dono '24x7' group me rehte hain — parallel duplicate
+  # run (same bot naam) nahi banta. Test run (alag bot_names) ko apna unique group
+  # milta hai taaki wo kabhi block na ho.
+  group: afk-bot-${{ (github.event_name == 'workflow_dispatch' && github.event.inputs.bot_names != '') && format('test-{0}', github.run_id) || '24x7' }}
   cancel-in-progress: false
 
 permissions:
