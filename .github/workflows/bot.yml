@@ -1,8 +1,9 @@
 name: afk-bot
 
-# TRUE 24/7: server me EK HI bot rehta hai — naam har 1 ghante rotate hota hai
-# (AyaanXBot2 -> AyaanXBot3 -> AyaanXBot4 -> AyaanXBot1). Current naam + rotation
-# time state.json me save hota hai aur git se sync rehta hai. XpFarmer filhaal off.
+# TRUE 24/7 do bot:
+# (1) XpFarmer = PERMANENT — har waqt server me (farm duty), kabhi rotate nahi hota.
+# (2) EK rotating bot — naam har 1 ghante badalta hai
+#     (AyaanXBot2 -> AyaanXBot3 -> AyaanXBot4 -> AyaanXBot1), state.json se sync.
 # Har job ~340 min chalti hai; 'chain' job run khatam hote hi turant next run
 # dispatch karta hai (self-chaining) — cron ke delay/skip pe depend nahi.
 # Schedule cron sirf backup hai (agar chain kabhi toot jaye to 6h me restart).
@@ -88,8 +89,8 @@ jobs:
           done
           echo "state push failed (non-fatal)"
 
+  # XpFarmer = permanent bot, hamesha server me.
   farmer:
-    if: false # filhaal off — server me sirf EK rotating bot rehta hai
     timeout-minutes: 355
     runs-on: ubuntu-latest
     steps:
