@@ -22,7 +22,7 @@ const LANDMARKS_FILE = path.join(DIR, 'landmarks.json');
 // Server ka world seed â€” offline calculation (slime chunks) ke liye.
 const DEFAULT_SEED = '-5930708049228607585';
 // Dedicated AFK bot: ek jagah shift (crouch) me khada rehta hai, 24/7.
-const XP_FARMER = { name: 'XpFarmer2', x: 705.697, y: 19, z: 1717.49 };
+const XP_FARMER = { name: 'XpFarmer2', x: 703.697, y: 19, z: 1717.49 };
 // Owner gate: XpFarmer sirf tab game me aaye jab AyaanXDeathh online ho, warna bahar rahe.
 const OWNER_GATE_NAME = 'AyaanXDeathh';
 const OWNER_GATE_NAMES = ['ayaanxdeathh', 'ayaanwarrior0'];
@@ -3600,6 +3600,7 @@ function atFarmerSpot(pos, h = 2.5, v = 2.5) {
 // Spot par pahunch kar /sethome â€” iske baad har death/restart par /home se seedha yahin.
 function askSetFarmerHome() {
   if (!xpFarmerOn || xpHomeReady || !bot || !bot.entity) return;
+  if (Date.now() < spawnGraceUntil) return; // join ke turant baad /sethome mat bhejo
   if (!atFarmerSpot(bot.entity.position, 3, 3)) return;
   if (Date.now() - xpHomeAskedAt < 60000) return;
   xpHomeAskedAt = Date.now();
@@ -3622,6 +3623,13 @@ function askSetFarmerHome() {
 async function goFarmerHome(gen) {
   if (!xpHomeReady || !bot || !bot.entity) return false;
   if (atFarmerSpot(bot.entity.position, 3, 3)) return true;
+  // Server join ke turant baad command kick karta hai ("used a command too fast") — 8s wait.
+  if (Date.now() < spawnGraceUntil) {
+    log('xp farmer: join ke baad command delay — ' + Math.ceil((spawnGraceUntil - Date.now()) / 1000) + 's wait');
+    await sleep(spawnGraceUntil - Date.now() + 500);
+    if (!bot || !bot.entity || gen !== xpFarmerGen || !xpFarmerOn) return false;
+    if (atFarmerSpot(bot.entity.position, 3, 3)) return true;
+  }
   log('xp farmer: /home se spot par ja raha hoon');
   try { bot.chat('/home'); } catch (e) { return false; }
   const t0 = Date.now();
