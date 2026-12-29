@@ -15,6 +15,13 @@
       "z": 1717,
       "dimension": "overworld",
       "foundAt": 1796750358378
+    },
+    {
+      "x": 513,
+      "y": 63,
+      "z": 1892,
+      "dimension": "overworld",
+      "foundAt": 1798513300072
     }
   ],
   "nether_portal": [
