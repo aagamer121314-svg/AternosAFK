@@ -1,0 +1,21 @@
+{
+  "id": "ayaanxbot4",
+  "name": "AyaanXBot4",
+  "role": "Backup Grind Bot",
+  "emoji": "?",
+  "accent": "#60a5fa",
+  "tagline": "Chautha slot ? full team mode ke liye.",
+  "bio": "Team ka chautha member. Chaaro AyaanXBot slots ek saath chalao ya sirf isse standby par rakho.",
+  "duties": [
+    "Full grind + chat support",
+    "Explore, mine, wood, mobs",
+    "Auto gear recovery",
+    "Alag slot 4 ? no conflict"
+  ],
+  "location": "LoL SMP ? Backup slot 4",
+  "script": "afk.js",
+  "bot_names": "AyaanXBot4",
+  "bot_slot": "4",
+  "featured": false,
+  "order": 6
+}

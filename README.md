@@ -1,57 +1,60 @@
-# AyaanXBot — 24/7 Aternos AFK Bot
+# AyaanXBot — LoLSMP Bot Control
 
-Minecraft AFK bot (mineflayer) jo Aternos server ko online rakhta hai, chat ka jawab deta hai,
-grind/wood/mine tasks karta hai aur har 3 ghante naam rotate karta hai.
+Minecraft AFK/grind bots (mineflayer) jo GitHub Actions par chalte hain. Ab sab kuch ek web dashboard se control hota hai.
 
-## Hosting — GitHub Actions (bina card, abhi active)
+## 🌐 Bot Control Dashboard (GitHub Pages)
 
-Public repo hone ki wajah se Actions minutes free/unlimited hain. Workflow
-`.github/workflows/bot.yml` har 6 ghante queue hota hai aur 4 sequential jobs me
-~22h40m coverage deta hai. Har job 340 minute pe clean exit karti hai, phir next job
-turant connect karti hai (gap ~1 minute).
+**Live site:** https://aagamer121314-svg.github.io/AternosAFK/
 
-Setup:
+- Har bot ki profile: naam, kaam, duties, location aur live status.
+- **Server me bhejo** → `bots.yml` workflow dispatch hota hai, bot join karta hai aur 24/7 auto-continue karta hai (340 min ke shifts).
+- **Server se hatao** → us bot ka active run cancel hota hai, bot turant disconnect.
+- Public profiles/status bina login dikhte hain. Bhejne/hataane ke liye page par **GitHub Connect** karo:
+  - Fine-grained token: repo access sirf `AternosAFK`, permission **Actions: Read and write**.
+  - Token sirf browser ke `localStorage` me rehta hai; kahin server par save nahi hota.
 
-1. Repo Settings > Secrets and variables > Actions > New repository secret:
-   - Name: `GEMINI_API_KEY`, Value: Gemini API key
-2. Actions tab > `afk-bot` > **Run workflow**:
-   - `max_minutes`: `3` (test ke liye)
-   - `bot_names`: `AyaanXCloudTest` (test ke liye)
-3. Logs me `spawned at` aaye to cloud connection OK hai.
-4. Real run ke liye khali inputs ke saath dobara Run workflow karo (ya cron apne aap chalayega).
+Dashboard files:
+- `docs/index.html` — UI (GitHub Pages source `/docs`)
+- `docs/bots.json` — profiles ki merged copy (generated)
+- `bots/*.json` — har bot ki profile + script + slot
+- `.github/workflows/bots.yml` — start / stop / guard / auto-continue workflow
+- `scripts/build-bots-json.js` — `bots/*.json` → `docs/bots.json`
+- `scripts/profile-to-env.js` — workflow ke liye profile resolver
 
-Bot band karna ho to: Actions tab > afk-bot > **Cancel workflow**, aur workflow disable kar do.
-
-> Note: GitHub Actions ko 24/7 game bot ke liye use karna GitHub ke intended CI/CD use se
-> hat sakta hai. Long-term ke liye Oracle Always Free VM ya sasta VPS better hai.
-
-## Render par deploy (card verification lag sakta hai)
-
-Render ne is account par free deploy ke waqt bhi "Add Card" maanga hai. Agar card add karna
-ho to:
-
-1. Render account verify karo (email link).
-2. New > Web Service > Public Git repository:
-   `https://github.com/aagamer121314-svg/aternos-afk-bot`
-3. Runtime Node, Build `npm install`, Start `npm start`, Health Check `/healthz`.
-4. Env vars: `MC_HOST=LoLSmpReunited.aternos.me`, `MC_PORT=24464`, `MC_AUTH=offline`,
-   `MC_VERSION=1.21.11`, `BOT_NAMES=AyaanXBot1,AyaanXBot2,AyaanXBot3,AyaanXBot4`,
-   `GEMINI_API_KEY=...`, `PANEL_PASSWORD=...`, `HOST=0.0.0.0`.
-5. Deploy ke baad `https://<service>.onrender.com/healthz` par `ok bot=running`.
-
-## Local run
-
+Profiles change karne ke baad:
 ```bash
-npm install
-npm start
+node scripts/build-bots-json.js
 ```
+phir `bots/` + `docs/bots.json` commit/push kar do.
 
-Panel: `http://127.0.0.1:8090` (agar `PANEL_PASSWORD` set hai to wahi password).
+## Bots
 
-## Files
+| Profile | Naam | Kaam |
+|---|---|---|
+| `xpfarmer` | XpFarmer | XP farm par permanent AFK + self-defence |
+| `xpfarmer2` | XpFarmer2 | Doosra XP farmer / backup duty |
+| `ayaanxbot1` | AyaanXBot1 | Main bot — chat, mine/wood/mob grind, explore |
+| `ayaanxbot2` | AyaanXBot2 | Backup grind bot (slot 2) |
+| `ayaanxbot3` | AyaanXBot3 | Backup grind bot (slot 3) |
+| `ayaanxbot4` | AyaanXBot4 | Backup grind bot (slot 4) |
 
-- `afk.js` — main bot (chat AI, tasks, pathfinder, rotation, grind)
-- `web.js` — supervisor + small web panel (`/healthz` public)
-- `.github/workflows/bot.yml` — GitHub Actions 24/7 runner
-- `state.json` — runtime rotation/grind state (auto-generated, Actions commit karta hai)
-- `biomes.json` — discovered biomes (auto-generated)
+Server: `lolsmpreunited.mcsh.gg:25565` (Paper 1.21.11, offline mode).
+
+## GitHub Actions workflow
+
+`.github/workflows/bots.yml` manual dispatch inputs:
+- `profile` — `xpfarmer`, `xpfarmer2`, `ayaanxbot1..4`
+- `action` — `start` ya `stop`
+- `max_minutes` — default `340` (job timeout 355 min)
+
+`start` ek clean exit ke baad agla shift khud queue karta hai, jab tak `stop` na kiya jaye. `stop` active run(s) cancel karta hai.
+
+## Purana local panel (optional)
+
+`node web.js` local single-bot panel chalata hai (`http://127.0.0.1:8090`) — purane local `afk.js` workflow ke liye. Cloud/GitHub control ke liye iski zarurat nahi.
+
+## Notes
+
+- `GEMINI_API_KEY` repository secret optional hai — chat AI ke liye. Bina key bot rule-based reply karta hai.
+- GitHub Actions ko 24/7 game bot ke liye use karna GitHub ke intended CI/CD use se hat sakta hai. Long-term ke liye VPS better hai.
+- Repo public hone ki wajah se Actions standard minutes free/unlimited hain.

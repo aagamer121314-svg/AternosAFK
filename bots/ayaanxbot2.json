@@ -1,0 +1,21 @@
+{
+  "id": "ayaanxbot2",
+  "name": "AyaanXBot2",
+  "role": "Backup Grind Bot",
+  "emoji": "???",
+  "accent": "#fb7185",
+  "tagline": "Extra hands ? jab zyada bots chahiye.",
+  "bio": "AyaanXBot1 jaisa hi smart bot, alag naam aur alag slot ke saath. Zarurat ho to isse server me bhejo aur kaam baant do.",
+  "duties": [
+    "Chat replies + grind support",
+    "Mine, wood aur exploration",
+    "Mobs se fight aur gear recovery",
+    "Alag slot ? main bot se takrav nahi"
+  ],
+  "location": "LoL SMP ? Backup slot 2",
+  "script": "afk.js",
+  "bot_names": "AyaanXBot2",
+  "bot_slot": "2",
+  "featured": false,
+  "order": 4
+}

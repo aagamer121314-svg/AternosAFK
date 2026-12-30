@@ -1,0 +1,21 @@
+{
+  "id": "ayaanxbot1",
+  "name": "AyaanXBot1",
+  "role": "Main Grind Bot",
+  "emoji": "??",
+  "accent": "#a78bfa",
+  "tagline": "Asli all-rounder ? kaam bhi, baat bhi.",
+  "bio": "Server ka main bot: chat ka jawab deta hai, mine aur wood grind karta hai, explore karta hai aur zarurat padne par mobs se ladta hai.",
+  "duties": [
+    "Chat ka smart Hinglish jawab",
+    "Mine, wood aur mob grind",
+    "Explore karke locations yaad rakhta hai",
+    "Auto gear recovery"
+  ],
+  "location": "LoL SMP ? Spawn / grind area",
+  "script": "afk.js",
+  "bot_names": "AyaanXBot1",
+  "bot_slot": "1",
+  "featured": true,
+  "order": 3
+}

@@ -1,0 +1,21 @@
+{
+  "id": "xpfarmer2",
+  "name": "XpFarmer2",
+  "role": "XP Farm Partner",
+  "emoji": "??",
+  "accent": "#22d3ee",
+  "tagline": "Doosra farmer ? backup XP duty ke liye.",
+  "bio": "XpFarmer ka partner. Saath me XP farm par standby rehta hai, taaki farm aur server dono ki duty kabhi band na ho.",
+  "duties": [
+    "XP farm par doosri AFK line",
+    "XpFarmer ke saath backup duty",
+    "Mobs se self-defence",
+    "Server keep-alive support"
+  ],
+  "location": "XP Farm ? 703, 19, 1717",
+  "script": "farmer2/afk.js",
+  "bot_names": "",
+  "bot_slot": "",
+  "featured": true,
+  "order": 2
+}

@@ -1,0 +1,135 @@
+{
+  "repo": "aagamer121314-svg/AternosAFK",
+  "workflow": "bots.yml",
+  "branch": "main",
+  "server": "lolsmpreunited.mcsh.gg",
+  "updatedAt": "2026-12-30T18:26:44.164Z",
+  "profiles": [
+    {
+      "id": "xpfarmer",
+      "name": "XpFarmer",
+      "role": "XP Farm Specialist",
+      "emoji": "??",
+      "accent": "#34d399",
+      "tagline": "XP farm ka permanent kaamgar.",
+      "bio": "XP farm par 24/7 AFK rehta hai, sneak pakad ke rakhta hai aur aas-paas ke mobs se khud ko bachata hai. Server ko hamesha jaagta rakhta hai.",
+      "duties": [
+        "XP farm par 24/7 AFK duty",
+        "Sneak lock ? apni jagah se hilta nahi",
+        "Aas-paas ke mobs clear karta hai",
+        "Chat ka simple jawab deta hai"
+      ],
+      "location": "XP Farm ? 703, 19, 1717",
+      "script": "farmer/afk.js",
+      "bot_names": "",
+      "bot_slot": "",
+      "featured": true,
+      "order": 1
+    },
+    {
+      "id": "xpfarmer2",
+      "name": "XpFarmer2",
+      "role": "XP Farm Partner",
+      "emoji": "??",
+      "accent": "#22d3ee",
+      "tagline": "Doosra farmer ? backup XP duty ke liye.",
+      "bio": "XpFarmer ka partner. Saath me XP farm par standby rehta hai, taaki farm aur server dono ki duty kabhi band na ho.",
+      "duties": [
+        "XP farm par doosri AFK line",
+        "XpFarmer ke saath backup duty",
+        "Mobs se self-defence",
+        "Server keep-alive support"
+      ],
+      "location": "XP Farm ? 703, 19, 1717",
+      "script": "farmer2/afk.js",
+      "bot_names": "",
+      "bot_slot": "",
+      "featured": true,
+      "order": 2
+    },
+    {
+      "id": "ayaanxbot1",
+      "name": "AyaanXBot1",
+      "role": "Main Grind Bot",
+      "emoji": "??",
+      "accent": "#a78bfa",
+      "tagline": "Asli all-rounder ? kaam bhi, baat bhi.",
+      "bio": "Server ka main bot: chat ka jawab deta hai, mine aur wood grind karta hai, explore karta hai aur zarurat padne par mobs se ladta hai.",
+      "duties": [
+        "Chat ka smart Hinglish jawab",
+        "Mine, wood aur mob grind",
+        "Explore karke locations yaad rakhta hai",
+        "Auto gear recovery"
+      ],
+      "location": "LoL SMP ? Spawn / grind area",
+      "script": "afk.js",
+      "bot_names": "AyaanXBot1",
+      "bot_slot": "1",
+      "featured": true,
+      "order": 3
+    },
+    {
+      "id": "ayaanxbot2",
+      "name": "AyaanXBot2",
+      "role": "Backup Grind Bot",
+      "emoji": "???",
+      "accent": "#fb7185",
+      "tagline": "Extra hands ? jab zyada bots chahiye.",
+      "bio": "AyaanXBot1 jaisa hi smart bot, alag naam aur alag slot ke saath. Zarurat ho to isse server me bhejo aur kaam baant do.",
+      "duties": [
+        "Chat replies + grind support",
+        "Mine, wood aur exploration",
+        "Mobs se fight aur gear recovery",
+        "Alag slot ? main bot se takrav nahi"
+      ],
+      "location": "LoL SMP ? Backup slot 2",
+      "script": "afk.js",
+      "bot_names": "AyaanXBot2",
+      "bot_slot": "2",
+      "featured": false,
+      "order": 4
+    },
+    {
+      "id": "ayaanxbot3",
+      "name": "AyaanXBot3",
+      "role": "Backup Grind Bot",
+      "emoji": "??",
+      "accent": "#fbbf24",
+      "tagline": "Teesra slot ? farm, mine ya explore.",
+      "bio": "AyaanXBot1/2 ke saath teesra slot. Jab server me zyada help chahiye ho, isse ek click me bhej do.",
+      "duties": [
+        "Exploration + location memory",
+        "Mine aur wood grind",
+        "Chat support",
+        "Alag slot 3 ? no conflict"
+      ],
+      "location": "LoL SMP ? Backup slot 3",
+      "script": "afk.js",
+      "bot_names": "AyaanXBot3",
+      "bot_slot": "3",
+      "featured": false,
+      "order": 5
+    },
+    {
+      "id": "ayaanxbot4",
+      "name": "AyaanXBot4",
+      "role": "Backup Grind Bot",
+      "emoji": "?",
+      "accent": "#60a5fa",
+      "tagline": "Chautha slot ? full team mode ke liye.",
+      "bio": "Team ka chautha member. Chaaro AyaanXBot slots ek saath chalao ya sirf isse standby par rakho.",
+      "duties": [
+        "Full grind + chat support",
+        "Explore, mine, wood, mobs",
+        "Auto gear recovery",
+        "Alag slot 4 ? no conflict"
+      ],
+      "location": "LoL SMP ? Backup slot 4",
+      "script": "afk.js",
+      "bot_names": "AyaanXBot4",
+      "bot_slot": "4",
+      "featured": false,
+      "order": 6
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "id": "ayaanxbot3",
+  "name": "AyaanXBot3",
+  "role": "Backup Grind Bot",
+  "emoji": "??",
+  "accent": "#fbbf24",
+  "tagline": "Teesra slot ? farm, mine ya explore.",
+  "bio": "AyaanXBot1/2 ke saath teesra slot. Jab server me zyada help chahiye ho, isse ek click me bhej do.",
+  "duties": [
+    "Exploration + location memory",
+    "Mine aur wood grind",
+    "Chat support",
+    "Alag slot 3 ? no conflict"
+  ],
+  "location": "LoL SMP ? Backup slot 3",
+  "script": "afk.js",
+  "bot_names": "AyaanXBot3",
+  "bot_slot": "3",
+  "featured": false,
+  "order": 5
+}

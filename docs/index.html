@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="description" content="LoLSMP Bot Control — GitHub Actions se bots ko server me bhejo ya hatao, live status aur profiles ke saath." />
+<meta name="theme-color" content="#070b12" />
+<title>LoLSMP Bot Control</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #060a11;
+    --bg-2: #0a111c;
+    --panel: rgba(14, 22, 35, 0.82);
+    --panel-2: rgba(18, 28, 44, 0.72);
+    --line: rgba(148, 163, 184, 0.15);
+    --line-strong: rgba(148, 163, 184, 0.28);
+    --text: #e9f0f9;
+    --muted: #8fa2ba;
+    --dim: #64758d;
+    --green: #39e58c;
+    --amber: #ffc857;
+    --red: #ff6b7a;
+    --cyan: #38bdf8;
+    --violet: #a78bfa;
+    --radius: 22px;
+    --shadow: 0 24px 70px rgba(0, 0, 0, 0.45);
+    --font: "Outfit", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --mono: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    color: var(--text);
+    font-family: var(--font);
+    background: var(--bg);
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    background:
+      radial-gradient(900px 520px at 12% -8%, rgba(57, 229, 140, 0.15), transparent 62%),
+      radial-gradient(900px 560px at 92% 2%, rgba(56, 189, 248, 0.12), transparent 60%),
+      radial-gradient(760px 520px at 50% 108%, rgba(167, 139, 250, 0.1), transparent 62%),
+      linear-gradient(180deg, #070c14 0%, #060a11 55%, #05080e 100%);
+  }
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0.35;
+    background-image: linear-gradient(rgba(148, 163, 184, 0.055) 1px, transparent 1px), linear-gradient(90deg, rgba(148, 163, 184, 0.055) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: linear-gradient(to bottom, black, transparent 72%);
+    -webkit-mask-image: linear-gradient(to bottom, black, transparent 72%);
+  }
+  a { color: inherit; }
+  button, input { font-family: inherit; }
+  button { cursor: pointer; }
+  .wrap { width: min(1240px, calc(100% - 40px)); margin: 0 auto; }
+
+  /* ---------- top bar ---------- */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 22px 0 10px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .brand-mark {
+    width: 44px; height: 44px; border-radius: 14px; flex: 0 0 auto;
+    display: grid; place-items: center;
+    font-weight: 800; font-size: 19px; color: #06130c;
+    background: linear-gradient(145deg, #6df2ad, #22c97a);
+    box-shadow: 0 10px 28px rgba(57, 229, 140, 0.28);
+    letter-spacing: -0.5px;
+  }
+  .brand-name { font-weight: 700; font-size: 17px; letter-spacing: 0.1px; white-space: nowrap; }
+  .brand-name span { color: var(--green); }
+  .brand-sub { color: var(--dim); font-size: 11px; font-weight: 600; letter-spacing: 1.1px; text-transform: uppercase; margin-top: 2px; }
+  .top-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+  .ghost-btn, .gh-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    height: 42px; padding: 0 16px; border-radius: 12px;
+    border: 1px solid var(--line); background: rgba(14, 22, 35, 0.72);
+    color: var(--text); font-size: 13.5px; font-weight: 600;
+    transition: border-color .18s, background .18s, transform .18s, box-shadow .18s;
+    text-decoration: none; white-space: nowrap;
+  }
+  .ghost-btn:hover, .gh-btn:hover { border-color: var(--line-strong); background: rgba(22, 34, 53, 0.9); transform: translateY(-1px); }
+  .gh-btn.connected { border-color: rgba(57, 229, 140, 0.4); background: rgba(57, 229, 140, 0.09); }
+  .gh-btn .gh-avatar {
+    width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+    background: linear-gradient(145deg, #2a3b56, #1a2638); border: 1px solid var(--line-strong);
+    font-size: 11px; color: var(--green); font-family: var(--mono);
+  }
+  .gh-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dim); }
+  .gh-btn.connected .gh-dot { background: var(--green); box-shadow: 0 0 10px var(--green); }
+
+  /* ---------- hero ---------- */
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(320px, 0.85fr);
+    gap: 34px;
+    align-items: center;
+    padding: 46px 0 42px;
+  }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 9px;
+    font-size: 11px; font-weight: 700; letter-spacing: 1.8px; color: var(--green);
+    text-transform: uppercase; margin-bottom: 18px;
+    padding: 8px 13px; border-radius: 999px;
+    border: 1px solid rgba(57, 229, 140, 0.24); background: rgba(57, 229, 140, 0.06);
+  }
+  .eyebrow .pulse { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 0 rgba(57, 229, 140, .55); animation: ping 2s infinite; }
+  @keyframes ping { 70% { box-shadow: 0 0 0 7px rgba(57, 229, 140, 0); } 100% { box-shadow: 0 0 0 0 rgba(57, 229, 140, 0); } }
+  h1 {
+    margin: 0 0 18px;
+    font-size: clamp(36px, 5.2vw, 64px);
+    line-height: 1.02;
+    letter-spacing: -2.2px;
+    font-weight: 800;
+  }
+  h1 em { font-style: normal; color: var(--green); text-shadow: 0 0 36px rgba(57, 229, 140, 0.28); }
+  .hero-copy p { margin: 0; max-width: 590px; color: var(--muted); font-size: 16.5px; line-height: 1.65; }
+  .hero-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 26px; }
+  .primary-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+    min-height: 46px; padding: 0 20px; border-radius: 13px; border: 0;
+    color: #04120a; background: linear-gradient(135deg, #7bf5b6, #2fdd86);
+    font-weight: 700; font-size: 14.5px; letter-spacing: 0.1px;
+    box-shadow: 0 12px 30px rgba(47, 221, 134, 0.22);
+    transition: transform .18s, box-shadow .18s, filter .18s;
+    text-decoration: none; white-space: nowrap;
+  }
+  .primary-btn:hover { transform: translateY(-1px); filter: brightness(1.04); box-shadow: 0 16px 36px rgba(47, 221, 134, 0.3); }
+  .primary-btn .arrow { font-size: 16px; line-height: 1; }
+  .hero-note { margin-top: 16px; display: flex; align-items: center; gap: 8px; color: var(--dim); font-size: 12.5px; }
+  .hero-note svg { flex: 0 0 auto; }
+
+  .stats-card {
+    position: relative;
+    background: linear-gradient(155deg, rgba(18, 29, 46, 0.92), rgba(9, 15, 25, 0.9));
+    border: 1px solid var(--line);
+    border-radius: 26px;
+    padding: 24px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .stats-card::before {
+    content: ""; position: absolute; inset: 0 0 auto 0; height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(57, 229, 140, 0.55), transparent);
+  }
+  .stats-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .stats-label { font-size: 11px; font-weight: 700; letter-spacing: 1.6px; color: var(--dim); text-transform: uppercase; }
+  .live-tag { display: inline-flex; align-items: center; gap: 7px; font-size: 11.5px; color: var(--green); font-weight: 700; }
+  .live-tag i { width: 6px; height: 6px; border-radius: 50%; background: var(--green); display: inline-block; animation: blink 1.8s infinite; }
+  @keyframes blink { 50% { opacity: 0.35; } }
+  .stat-big { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+  .stat-big .num { font-size: 56px; line-height: 1; font-weight: 800; letter-spacing: -2px; }
+  .stat-big .slash { color: var(--dim); font-size: 28px; font-weight: 500; }
+  .stat-big .total { color: var(--muted); font-size: 28px; font-weight: 600; }
+  .stat-caption { color: var(--muted); font-size: 13px; margin-bottom: 18px; }
+  .stat-caption b { color: var(--amber); font-weight: 600; }
+  .stat-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+  .tile { background: rgba(255, 255, 255, 0.035); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+  .tile .t-label { font-size: 10px; font-weight: 700; letter-spacing: 1px; color: var(--dim); text-transform: uppercase; margin-bottom: 6px; }
+  .tile .t-val { font-size: 22px; font-weight: 700; line-height: 1; }
+  .tile.t-green .t-val { color: var(--green); }
+  .tile.t-amber .t-val { color: var(--amber); }
+  .tile.t-dim .t-val { color: var(--muted); }
+  .server-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    border-top: 1px solid var(--line); padding-top: 15px;
+  }
+  .server-name { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .mc-cube {
+    width: 32px; height: 32px; border-radius: 9px; flex: 0 0 auto; display: grid; place-items: center;
+    background: linear-gradient(145deg, #1d2d44, #111b2b); border: 1px solid var(--line-strong); font-size: 15px;
+  }
+  .server-ip { font-family: var(--mono); font-size: 12px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .server-sub { color: var(--dim); font-size: 10.5px; margin-top: 3px; letter-spacing: 0.3px; }
+  .copy-btn { border: 1px solid var(--line); background: rgba(255, 255, 255, 0.035); color: var(--muted); border-radius: 9px; padding: 8px 11px; font-size: 11.5px; font-weight: 600; transition: .18s; white-space: nowrap; }
+  .copy-btn:hover { color: var(--text); border-color: var(--line-strong); }
+
+  /* ---------- section heading ---------- */
+  .section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin: 8px 0 18px; flex-wrap: wrap; }
+  .section-kicker { color: var(--green); font-size: 11px; letter-spacing: 1.7px; font-weight: 700; text-transform: uppercase; margin-bottom: 7px; }
+  h2 { margin: 0; font-size: clamp(24px, 3vw, 32px); letter-spacing: -0.8px; font-weight: 700; }
+  .section-sub { color: var(--muted); font-size: 13.5px; margin: 7px 0 0; }
+  .runs-state { display: flex; align-items: center; gap: 8px; color: var(--dim); font-size: 12px; padding-bottom: 4px; }
+  .runs-state.error { color: var(--amber); }
+  .runs-state .mini-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+  .runs-state.error .mini-dot { background: var(--amber); }
+
+  /* ---------- cards ---------- */
+  .profiles-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 16px; }
+  .profile-card {
+    --accent: #39e58c;
+    position: relative;
+    display: flex; flex-direction: column;
+    background: linear-gradient(165deg, rgba(17, 27, 43, 0.9), rgba(9, 15, 25, 0.9));
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 20px;
+    overflow: hidden;
+    transition: transform .2s, border-color .2s, box-shadow .2s;
+  }
+  .profile-card::before {
+    content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px;
+    background: linear-gradient(90deg, var(--accent), transparent 75%);
+    opacity: 0.9;
+  }
+  .profile-card::after {
+    content: ""; position: absolute; width: 240px; height: 240px; right: -120px; top: -130px;
+    background: radial-gradient(circle, color-mix(in srgb, var(--accent) 16%, transparent), transparent 68%);
+    pointer-events: none;
+  }
+  .profile-card:hover { border-color: var(--line-strong); transform: translateY(-2px); box-shadow: 0 18px 46px rgba(0, 0, 0, 0.32); }
+  .profile-card.is-online { border-color: color-mix(in srgb, var(--accent) 32%, var(--line)); }
+  .card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 15px; }
+  .avatar-row { display: flex; gap: 12px; align-items: center; min-width: 0; }
+  .avatar {
+    width: 48px; height: 48px; flex: 0 0 auto; border-radius: 15px;
+    display: grid; place-items: center; font-size: 23px;
+    background: linear-gradient(145deg, color-mix(in srgb, var(--accent) 28%, #101a2a), rgba(14, 22, 35, 0.9));
+    border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+  .bot-name { font-size: 18px; font-weight: 700; letter-spacing: -0.2px; line-height: 1.15; }
+  .bot-role { color: var(--accent); font-size: 10.5px; font-weight: 700; letter-spacing: 1.1px; text-transform: uppercase; margin-top: 4px; }
+  .status-badge {
+    display: inline-flex; align-items: center; gap: 7px; flex: 0 0 auto;
+    padding: 6px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;
+    border: 1px solid var(--line); background: rgba(7, 12, 20, 0.55); color: var(--muted);
+    white-space: nowrap;
+  }
+  .status-badge .s-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--dim); }
+  .status-badge.online { color: var(--green); border-color: rgba(57, 229, 140, 0.3); background: rgba(57, 229, 140, 0.08); }
+  .status-badge.online .s-dot { background: var(--green); box-shadow: 0 0 8px var(--green); animation: blink 1.7s infinite; }
+  .status-badge.queued { color: var(--amber); border-color: rgba(255, 200, 87, 0.28); background: rgba(255, 200, 87, 0.07); }
+  .status-badge.queued .s-dot { background: var(--amber); animation: blink 1.2s infinite; }
+  .status-badge.stopping { color: var(--amber); border-color: rgba(255, 200, 87, 0.28); background: rgba(255, 200, 87, 0.07); }
+  .status-badge.stopping .s-dot { background: var(--amber); }
+  .status-badge.offline { color: #9aa9bd; }
+  .tagline { color: var(--text); font-size: 14.5px; font-weight: 500; margin: 0 0 8px; line-height: 1.45; }
+  .bio { color: var(--muted); font-size: 12.8px; line-height: 1.58; margin: 0 0 14px; }
+  .duties { list-style: none; padding: 0; margin: 0 0 15px; display: grid; gap: 7px; }
+  .duties li { position: relative; padding-left: 18px; color: #b6c5d8; font-size: 12.3px; line-height: 1.4; }
+  .duties li::before {
+    content: ""; position: absolute; left: 0; top: 4px; width: 8px; height: 8px; border-radius: 3px;
+    background: color-mix(in srgb, var(--accent) 72%, transparent);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 30%, transparent);
+  }
+  .meta-row {
+    display: flex; align-items: center; gap: 7px; color: var(--dim); font-size: 11.5px;
+    padding: 9px 11px; border-radius: 11px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.025);
+    margin-bottom: 14px;
+  }
+  .meta-row .pin { color: var(--accent); font-size: 12px; }
+  .run-line {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding-top: 12px; border-top: 1px dashed var(--line); margin-bottom: 14px;
+    color: var(--dim); font-size: 11.3px; line-height: 1.4; min-height: 39px;
+  }
+  .run-line a { color: var(--cyan); text-decoration: none; font-weight: 600; white-space: nowrap; }
+  .run-line a:hover { text-decoration: underline; }
+  .card-actions { display: flex; gap: 9px; margin-top: auto; }
+  .action-btn {
+    flex: 1; min-height: 40px; border-radius: 11px; font-size: 12.8px; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    transition: transform .16s, border-color .16s, background .16s, filter .16s, opacity .16s;
+    border: 1px solid transparent;
+  }
+  .action-btn.start {
+    color: #04130a;
+    background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 82%, #ffffff), var(--accent));
+    box-shadow: 0 8px 22px color-mix(in srgb, var(--accent) 18%, transparent);
+  }
+  .action-btn.start:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.06); }
+  .action-btn.stop { color: #ffb7bf; border-color: rgba(255, 107, 122, 0.26); background: rgba(255, 107, 122, 0.07); }
+  .action-btn.stop:hover:not(:disabled) { border-color: rgba(255, 107, 122, 0.5); background: rgba(255, 107, 122, 0.13); transform: translateY(-1px); }
+  .action-btn:disabled { opacity: 0.34; cursor: not-allowed; box-shadow: none; filter: none; transform: none; }
+  .action-btn .spinner {
+    width: 12px; height: 12px; border-radius: 50%; border: 2px solid currentColor; border-top-color: transparent;
+    animation: spin .8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .offline-note { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); color: var(--dim); font-size: 11.3px; text-align: center; }
+  .offline-note button { border: 0; background: none; color: var(--green); font-size: inherit; font-weight: 700; padding: 0; }
+  .offline-note button:hover { text-decoration: underline; }
+
+  /* skeleton */
+  .skeleton { pointer-events: none; }
+  .sk { background: linear-gradient(90deg, rgba(255,255,255,0.04), rgba(255,255,255,0.09), rgba(255,255,255,0.04)); background-size: 200% 100%; animation: shimmer 1.5s infinite; border-radius: 8px; }
+  @keyframes shimmer { to { background-position: -200% 0; } }
+  .sk-avatar { width: 48px; height: 48px; border-radius: 15px; }
+  .sk-line { height: 11px; margin-bottom: 9px; }
+  .sk-btn { height: 40px; flex: 1; border-radius: 11px; }
+
+  /* ---------- how it works ---------- */
+  .how { padding: 46px 0 10px; }
+  .how-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .how-card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 20px; }
+  .how-num { font-family: var(--mono); font-size: 11px; color: var(--green); margin-bottom: 12px; letter-spacing: 1px; }
+  .how-card h3 { margin: 0 0 7px; font-size: 16px; letter-spacing: -0.2px; }
+  .how-card p { margin: 0; color: var(--muted); font-size: 12.8px; line-height: 1.6; }
+  .how-card code { font-family: var(--mono); font-size: 11px; color: #cfe1f7; background: rgba(255,255,255,0.05); border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; }
+
+  footer { padding: 40px 0 34px; color: var(--dim); font-size: 12px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  footer a { color: var(--muted); text-decoration: none; }
+  footer a:hover { color: var(--green); }
+
+  /* ---------- modal ---------- */
+  .modal {
+    position: fixed; inset: 0; z-index: 50; display: none; align-items: center; justify-content: center;
+    padding: 20px; background: rgba(3, 6, 11, 0.78); backdrop-filter: blur(9px);
+  }
+  .modal.open { display: flex; }
+  .modal-card {
+    width: min(520px, 100%); max-height: calc(100vh - 40px); overflow-y: auto;
+    background: linear-gradient(165deg, #111b2c, #080d16 70%);
+    border: 1px solid var(--line-strong); border-radius: 24px; padding: 26px;
+    box-shadow: 0 30px 90px rgba(0, 0, 0, 0.6); position: relative;
+    animation: modalIn .2s ease-out;
+  }
+  @keyframes modalIn { from { opacity: 0; transform: translateY(10px) scale(.985); } }
+  .modal-x { position: absolute; top: 16px; right: 16px; width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,0.03); color: var(--muted); font-size: 18px; line-height: 1; }
+  .modal-x:hover { color: var(--text); border-color: var(--line-strong); }
+  .modal-kicker { color: var(--green); font-size: 10.5px; letter-spacing: 1.6px; text-transform: uppercase; font-weight: 700; margin-bottom: 8px; }
+  .modal h3 { margin: 0 40px 8px 0; font-size: 23px; letter-spacing: -0.5px; }
+  .modal-lead { margin: 0 0 20px; color: var(--muted); font-size: 13.3px; line-height: 1.58; }
+  .steps { display: grid; gap: 11px; margin-bottom: 18px; }
+  .step { display: flex; gap: 11px; align-items: flex-start; }
+  .step-n { width: 23px; height: 23px; border-radius: 8px; flex: 0 0 auto; display: grid; place-items: center; font-family: var(--mono); font-size: 10.5px; color: var(--green); background: rgba(57, 229, 140, 0.1); border: 1px solid rgba(57, 229, 140, 0.22); }
+  .step-txt { color: #c5d3e4; font-size: 12.8px; line-height: 1.52; padding-top: 1px; }
+  .step-txt b { color: var(--text); font-weight: 600; }
+  .link-row { display: flex; gap: 9px; flex-wrap: wrap; margin: 0 0 18px; }
+  .link-btn {
+    display: inline-flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 12px;
+    border-radius: 10px; border: 1px solid var(--line-strong); background: rgba(255, 255, 255, 0.035);
+    color: var(--text); font-size: 12px; font-weight: 600; text-decoration: none; transition: .18s;
+  }
+  .link-btn:hover { border-color: var(--green); background: rgba(57, 229, 140, 0.07); }
+  .link-btn.primary { border-color: rgba(57, 229, 140, 0.3); color: var(--green); background: rgba(57, 229, 140, 0.07); }
+  .fine-note { color: var(--dim); font-size: 11.3px; line-height: 1.55; margin: -8px 0 18px; }
+  .token-form { display: flex; gap: 9px; margin-top: 4px; }
+  .token-form input {
+    flex: 1; min-width: 0; height: 44px; border-radius: 11px; padding: 0 13px;
+    border: 1px solid var(--line-strong); background: rgba(4, 8, 14, 0.65); color: var(--text);
+    font-family: var(--mono); font-size: 12px; outline: none; transition: border-color .18s, box-shadow .18s;
+  }
+  .token-form input:focus { border-color: rgba(57, 229, 140, 0.6); box-shadow: 0 0 0 3px rgba(57, 229, 140, 0.1); }
+  .token-form input::placeholder { color: var(--dim); font-family: var(--font); font-size: 12.5px; }
+  .form-error { margin-top: 11px; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255, 107, 122, 0.32); background: rgba(255, 107, 122, 0.08); color: #ffb3bc; font-size: 12px; line-height: 1.5; }
+  .form-ok { margin-top: 11px; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(57, 229, 140, 0.3); background: rgba(57, 229, 140, 0.07); color: #a9f4cc; font-size: 12px; line-height: 1.5; }
+  .connected-box { display: flex; align-items: center; gap: 13px; padding: 14px; border-radius: 15px; border: 1px solid rgba(57, 229, 140, 0.26); background: rgba(57, 229, 140, 0.06); margin-bottom: 16px; }
+  .connected-avatar { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: linear-gradient(145deg, #214133, #12271d); color: var(--green); font-family: var(--mono); font-size: 16px; font-weight: 700; border: 1px solid rgba(57,229,140,.25); }
+  .connected-name { font-weight: 700; font-size: 15px; }
+  .connected-sub { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .modal-actions { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 18px; }
+  .modal-actions .ghost-btn, .modal-actions .primary-btn { flex: 1; height: 43px; min-height: 43px; }
+  .danger-btn { border: 1px solid rgba(255, 107, 122, 0.28); background: rgba(255, 107, 122, 0.07); color: #ffb7bf; }
+  .danger-btn:hover { border-color: rgba(255, 107, 122, 0.5); background: rgba(255, 107, 122, 0.12); }
+
+  /* ---------- toast ---------- */
+  .toast-wrap { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 80; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; width: min(92vw, 560px); }
+  .toast {
+    pointer-events: auto; background: rgba(14, 24, 38, 0.96); border: 1px solid var(--line-strong);
+    color: var(--text); padding: 11px 16px; border-radius: 12px; font-size: 12.8px; font-weight: 500; line-height: 1.45;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45); animation: toastIn .22s ease-out; max-width: 100%;
+  }
+  .toast.ok { border-color: rgba(57, 229, 140, 0.38); }
+  .toast.err { border-color: rgba(255, 107, 122, 0.45); color: #ffd0d5; }
+  @keyframes toastIn { from { opacity: 0; transform: translateY(8px); } }
+
+  @media (max-width: 900px) {
+    .hero { grid-template-columns: 1fr; gap: 26px; padding: 30px 0 34px; }
+    .stats-card { max-width: 560px; }
+    .how-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    .wrap { width: min(100% - 28px, 1240px); }
+    .topbar { align-items: flex-start; padding-top: 16px; }
+    .brand-sub { display: none; }
+    .brand-name { font-size: 15px; }
+    .ghost-btn, .gh-btn { height: 38px; padding: 0 12px; font-size: 12px; }
+    .hero { padding-top: 24px; }
+    h1 { letter-spacing: -1.4px; }
+    .hero-copy p { font-size: 14.5px; }
+    .stats-card { padding: 19px; border-radius: 21px; }
+    .stat-big .num { font-size: 46px; }
+    .profiles-grid { grid-template-columns: 1fr; }
+    .modal-card { padding: 22px 18px; border-radius: 20px; }
+    .token-form { flex-direction: column; }
+    .token-form .gh-btn { height: 43px; }
+    footer { padding: 28px 0; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="LoLSMP Bot Control home" style="text-decoration:none">
+      <div class="brand-mark">L</div>
+      <div>
+        <div class="brand-name">LoLSMP <span>Bot Control</span></div>
+        <div class="brand-sub">GitHub Actions × Mineflayer</div>
+      </div>
+    </a>
+    <div class="top-actions">
+      <button class="ghost-btn" id="refreshBtn" title="Runs ki status dobara lao">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
+        Refresh
+      </button>
+      <button class="gh-btn" id="connectBtn" type="button">
+        <span class="gh-dot"></span><span id="connectBtnText">GitHub Connect</span>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="pulse"></span> Live Control Room</div>
+        <h1>Bots ko server me <em>bhejo</em>,<br />ya ek click me <em>hatao</em>.</h1>
+        <p>Har bot ki apni profile, apna kaam aur live status. Bhejne par GitHub Actions bot ko uthata hai, hataane par turant disconnect. Sab kuch isi page se.</p>
+        <div class="hero-actions">
+          <button class="primary-btn" id="heroConnect" type="button">GitHub se jodo <span class="arrow">→</span></button>
+          <a class="ghost-btn" id="actionsLink" href="https://github.com/aagamer121314-svg/AternosAFK/actions/workflows/bots.yml" target="_blank" rel="noopener">Actions kholo ↗</a>
+        </div>
+        <div class="hero-note">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          Token sirf tumhare browser me rehta hai — kisi server par save nahi hota.
+        </div>
+      </div>
+
+      <aside class="stats-card" aria-label="Live summary">
+        <div class="stats-head">
+          <div class="stats-label">Live Overview</div>
+          <div class="live-tag"><i></i> AUTO REFRESH</div>
+        </div>
+        <div class="stat-big"><span class="num" id="statActive">–</span><span class="slash">/</span><span class="total" id="statTotal">–</span></div>
+        <div class="stat-caption" id="statCaption">GitHub se status load ho raha hai…</div>
+        <div class="stat-tiles">
+          <div class="tile t-green"><div class="t-label">Online</div><div class="t-val" id="tileOnline">–</div></div>
+          <div class="tile t-amber"><div class="t-label">Starting</div><div class="t-val" id="tileQueued">–</div></div>
+          <div class="tile t-dim"><div class="t-label">Offline</div><div class="t-val" id="tileOffline">–</div></div>
+        </div>
+        <div class="server-row">
+          <div class="server-name">
+            <div class="mc-cube">🧱</div>
+            <div style="min-width:0">
+              <div class="server-ip" id="serverIp">lolsmpreunited.mcsh.gg</div>
+              <div class="server-sub">Paper 1.21.11 · LoL SMP</div>
+            </div>
+          </div>
+          <button class="copy-btn" id="copyIp" type="button">Copy IP</button>
+        </div>
+      </aside>
+    </section>
+
+    <section id="profiles" aria-labelledby="profilesTitle">
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">Bot Profiles</div>
+          <h2 id="profilesTitle">Kaun kya karta hai</h2>
+          <p class="section-sub">Bhejne ke liye card ke <b style="color:var(--text)">Server me bhejo</b> par click karo. Hataana ho to <b style="color:var(--text)">Server se hatao</b>.</p>
+        </div>
+        <div class="runs-state" id="runsState"><span class="mini-dot"></span><span id="runsStateText">Status load ho raha hai…</span></div>
+      </div>
+      <div class="profiles-grid" id="profilesGrid" aria-live="polite">
+        <!-- skeleton cards injected by JS -->
+      </div>
+    </section>
+
+    <section class="how" aria-labelledby="howTitle">
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">Kaise chalta hai</div>
+          <h2 id="howTitle">Teen simple steps</h2>
+        </div>
+      </div>
+      <div class="how-grid">
+        <div class="how-card">
+          <div class="how-num">STEP 01</div>
+          <h3>GitHub connect karo</h3>
+          <p>Apne GitHub account ka fine-grained token paste karo jisme sirf is repo ka <b>Actions: Read &amp; write</b> permission ho. Token is browser me hi rehta hai.</p>
+        </div>
+        <div class="how-card">
+          <div class="how-num">STEP 02</div>
+          <h3>Bot ko bhejo</h3>
+          <p>Card par <b>Server me bhejo</b> dabao. GitHub Actions workflow <code>bots.yml</code> chalu hota hai, bot join karta hai aur 24/7 auto-continue karta rehta hai.</p>
+        </div>
+        <div class="how-card">
+          <div class="how-num">STEP 03</div>
+          <h3>Jab mann kare hatao</h3>
+          <p><b>Server se hatao</b> dabao — active run cancel ho jata hai, bot turant server se nikal jata hai. Dobara bhejna ho to phir se start karo.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div>LoLSMP Bot Control · GitHub Actions se juda hua · Profiles <span style="font-family:var(--mono);font-size:11px">bots/*.json</span></div>
+    <div><a href="https://github.com/aagamer121314-svg/AternosAFK" target="_blank" rel="noopener">Repository ↗</a> &nbsp;·&nbsp; <a href="https://github.com/aagamer121314-svg/AternosAFK/actions/workflows/bots.yml" target="_blank" rel="noopener">Workflow runs ↗</a></div>
+  </footer>
+</div>
+
+<!-- GitHub connect modal -->
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-hidden="true">
+  <div class="modal-card">
+    <button class="modal-x" id="modalClose" type="button" aria-label="Band karo">✕</button>
+
+    <div id="connectView">
+      <div class="modal-kicker">GitHub Connection</div>
+      <h3 id="modalTitle">Bots ko control karne ke liye GitHub jodo</h3>
+      <p class="modal-lead">Public profiles aur status bina login bhi dikhte hain. Bhejne / hataane ke liye ek token chahiye jo sirf <b style="color:var(--text)">is repo</b> ka Actions access de. Token sirf tumhare browser ke localStorage me save hota hai.</p>
+      <div class="steps">
+        <div class="step"><div class="step-n">1</div><div class="step-txt">Neeche se <b>fine-grained token</b> banao. Repository access me sirf <b>AternosAFK</b> select karo.</div></div>
+        <div class="step"><div class="step-n">2</div><div class="step-txt">Permissions me <b>Actions → Read and write</b> on karo. Baaki sab optional / No access chhod do.</div></div>
+        <div class="step"><div class="step-n">3</div><div class="step-txt">Token generate karke copy karo, neeche paste karo aur <b>Connect</b> dabao.</div></div>
+      </div>
+      <div class="link-row">
+        <a class="link-btn primary" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Fine-grained token banao ↗</a>
+        <a class="link-btn" href="https://github.com/settings/tokens/new?scopes=repo,workflow&amp;description=LoLSMP%20Bot%20Control" target="_blank" rel="noopener">Classic token (quick) ↗</a>
+      </div>
+      <p class="fine-note">Classic token me <b>repo</b> + <b>workflow</b> scope maangega — quick hai par zyada broad. Fine-grained zyada safe hai kyunki sirf ek repo ka Actions access milta hai. Token expiry apni marzi se choose karo.</p>
+      <form class="token-form" id="tokenForm" autocomplete="off">
+        <input id="tokenInput" type="password" placeholder="github_pat_… ya ghp_…" spellcheck="false" autocomplete="off" aria-label="GitHub token" />
+        <button class="primary-btn" id="tokenSubmit" type="submit" style="min-height:44px;padding:0 18px">Connect</button>
+      </form>
+      <div class="form-error" id="connectError" hidden></div>
+    </div>
+
+    <div id="connectedView" hidden>
+      <div class="modal-kicker">Connected</div>
+      <h3>GitHub jud gaya hai</h3>
+      <p class="modal-lead">Ab tum kisi bhi profile ko server me bhej sakte ho ya hata sakte ho. Bhejne par run start hota hai aur hataane par cancel.</p>
+      <div class="connected-box">
+        <div class="connected-avatar" id="connectedAvatar">G</div>
+        <div style="min-width:0">
+          <div class="connected-name" id="connectedName">@github</div>
+          <div class="connected-sub">Token is browser me save hai · repo actions access</div>
+        </div>
+      </div>
+      <p class="fine-note" style="margin:0">Token kabhi kisi dusre server ya page par nahi bheja jata — sirf <span style="font-family:var(--mono)">api.github.com</span> par requests jati hain. Shared/public computer par kaam ke baad Disconnect kar dena.</p>
+      <div class="modal-actions">
+        <button class="ghost-btn" id="modalDone" type="button">Ho gaya</button>
+        <button class="ghost-btn danger-btn" id="disconnectBtn" type="button">Disconnect</button>
+      </div>
+      <div class="form-ok" id="connectedInfo" hidden></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-wrap" id="toastWrap" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var CFG = {
+    owner: 'aagamer121314-svg',
+    repo: 'AternosAFK',
+    workflow: 'bots.yml',
+    branch: 'main',
+    server: 'lolsmpreunited.mcsh.gg'
+  };
+  var TOKEN_KEY = 'lolsmp_bot_control_token_v1';
+  var ACTIVE = { queued: 1, in_progress: 1, waiting: 1, requested: 1, pending: 1 };
+  var STATUS_LABEL = { online: 'Server me online', queued: 'Queue me hai…', stopping: 'Hat raha hai…', offline: 'Offline' };
+
+  var state = {
+    profiles: [],
+    runs: [],
+    token: '',
+    connected: false,
+    githubUser: null,
+    runsError: '',
+    runsFetchedAt: 0,
+    profilesLoaded: false,
+    profilesError: '',
+    busy: {},
+    pollTimer: null,
+    authNotice: ''
+  };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  };
+  var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+
+  /* ------------------------------ GitHub API ------------------------------ */
+  async function gh(path, opts) {
+    opts = opts || {};
+    var token = opts.token !== undefined ? opts.token : (state.connected ? state.token : '');
+    var headers = {
+      'Accept': 'application/vnd.github+json',
+      'X-GitHub-Api-Version': '2022-11-28'
+    };
+    if (token) headers.Authorization = 'Bearer ' + token;
+    if (opts.body) headers['Content-Type'] = 'application/json';
+    var res;
+    try {
+      res = await fetch('https://api.github.com' + path, {
+        method: opts.method || 'GET',
+        headers: headers,
+        body: opts.body ? JSON.stringify(opts.body) : undefined,
+        cache: 'no-store'
+      });
+    } catch (e) {
+      var netErr = new Error('GitHub se connect nahi hua — internet check karke dobara try karo.');
+      netErr.network = true;
+      throw netErr;
+    }
+    if (res.status === 204) return null;
+    var data = null;
+    try { data = await res.json(); } catch (e) {}
+    if (!res.ok) {
+      var msg = (data && data.message) || ('GitHub API error (' + res.status + ')');
+      var err = new Error(msg);
+      err.status = res.status;
+      throw err;
+    }
+    return data;
+  }
+
+  async function verifyToken(token) {
+    var user = await gh('/user', { token: token });
+    await gh('/repos/' + CFG.owner + '/' + CFG.repo + '/actions/workflows/' + CFG.workflow, { token: token });
+    return user;
+  }
+
+  function friendlyError(err) {
+    if (!err) return 'Kuch galat ho gaya.';
+    if (err.network) return err.message;
+    if (err.status === 401) return 'Token galat ya expire ho gaya. Naya token banao aur dobara connect karo.';
+    if (err.status === 403) {
+      if (/rate limit/i.test(err.message)) return 'GitHub rate limit lag gaya. Thodi der baad refresh karo ya GitHub connect karke aage badho.';
+      return 'Token me permission nahi hai. Fine-grained token me Actions: Read and write on karo (ya classic token me repo + workflow scope).';
+    }
+    if (err.status === 404) return 'Repo ya workflow nahi mila. Token me is repo (AternosAFK) ka access check karo.';
+    if (err.status === 422) return 'Workflow dispatch fail hua. Thodi der baad try karo.';
+    return err.message || 'GitHub request fail hui.';
+  }
+
+  /* ------------------------------ helpers ------------------------------ */
+  function parseTitle(title) {
+    var m = /^bot:([a-z0-9-]+):(start|stop)$/.exec(String(title || ''));
+    return m ? { profile: m[1], action: m[2] } : null;
+  }
+
+  function byNewest(a, b) {
+    return new Date(b.created_at || b.run_started_at || 0) - new Date(a.created_at || a.run_started_at || 0);
+  }
+
+  function runsFor(id) {
+    var mine = state.runs.filter(function (r) {
+      var t = parseTitle(r.display_title);
+      return t && t.profile === id;
+    });
+    var parsed = mine.map(function (r) { return { run: r, info: parseTitle(r.display_title) }; });
+    return {
+      activeStarts: parsed.filter(function (x) { return x.info.action === 'start' && ACTIVE[x.run.status]; }).map(function (x) { return x.run; }).sort(byNewest),
+      activeStops: parsed.filter(function (x) { return x.info.action === 'stop' && ACTIVE[x.run.status]; }).map(function (x) { return x.run; }).sort(byNewest),
+      lastStart: parsed.filter(function (x) { return x.info.action === 'start'; }).map(function (x) { return x.run; }).sort(byNewest)[0] || null,
+      all: parsed
+    };
+  }
+
+  function profileState(id) {
+    var r = runsFor(id);
+    var stopRun = r.activeStops[0] || null;
+    var startRun = r.activeStarts[0] || null;
+    var status = 'offline';
+    if (stopRun) status = 'stopping';
+    else if (startRun) status = startRun.status === 'in_progress' ? 'online' : 'queued';
+    return { status: status, startRun: startRun, stopRun: stopRun, lastStart: r.lastStart };
+  }
+
+  function fmtDuration(ms) {
+    if (!isFinite(ms) || ms < 0) return '0m';
+    var s = Math.floor(ms / 1000);
+    var d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
+    if (d > 0) return d + 'd ' + h + 'h';
+    if (h > 0) return h + 'h ' + m + 'm';
+    if (m > 0) return m + 'm';
+    return Math.max(1, s) + 's';
+  }
+
+  function fmtAgo(iso) {
+    if (!iso) return '';
+    var diff = Date.now() - new Date(iso).getTime();
+    if (!isFinite(diff)) return '';
+    if (diff < 45000) return 'abhi';
+    return fmtDuration(diff) + ' pehle';
+  }
+
+  function conclusionText(c) {
+    var map = {
+      success: 'clean exit',
+      cancelled: 'hata diya gaya',
+      failure: 'error ke saath band',
+      timed_out: 'timeout',
+      action_required: 'action chahiye',
+      neutral: 'khatam',
+      skipped: 'skip',
+      stale: 'stale'
+    };
+    return map[c] || c || 'khatam';
+  }
+
+  function runMeta(ps) {
+    if (ps.status === 'stopping') {
+      return { text: ps.stopRun ? 'Stop command GitHub par chal raha hai…' : 'Server se hataya ja raha hai…', url: ps.stopRun ? ps.stopRun.html_url : '' };
+    }
+    if (ps.status === 'queued') {
+      return { text: ps.startRun ? ('GitHub queue me hai (run #' + ps.startRun.run_number + ') — bot jald join karega.') : 'Queue me hai…', url: ps.startRun ? ps.startRun.html_url : '' };
+    }
+    if (ps.status === 'online') {
+      var ms = ps.startRun ? (Date.now() - new Date(ps.startRun.run_started_at || ps.startRun.created_at).getTime()) : 0;
+      return { text: 'Shift ' + fmtDuration(ms) + ' se chal rahi hai · auto-continue ON', url: ps.startRun ? ps.startRun.html_url : '' };
+    }
+    if (!ps.lastStart) return { text: 'Abhi tak is bot ko server me nahi bheja gaya.', url: '' };
+    var r = ps.lastStart;
+    return {
+      text: 'Last run #' + r.run_number + ': ' + conclusionText(r.conclusion) + ' · ' + fmtAgo(r.updated_at || r.run_started_at),
+      url: r.html_url || ''
+    };
+  }
+
+  function toast(msg, kind) {
+    var wrap = $('toastWrap');
+    var el = document.createElement('div');
+    el.className = 'toast ' + (kind || '');
+    el.textContent = msg;
+    wrap.appendChild(el);
+    setTimeout(function () {
+      el.style.opacity = '0';
+      el.style.transform = 'translateY(6px)';
+      el.style.transition = 'opacity .2s, transform .2s';
+      setTimeout(function () { try { el.remove(); } catch (e) {} }, 230);
+    }, kind === 'err' ? 5200 : 3400);
+  }
+
+  /* ------------------------------ rendering ------------------------------ */
+  function skeletonHTML() {
+    var html = '';
+    for (var i = 0; i < 6; i++) {
+      html += '<div class="profile-card skeleton" aria-hidden="true">' +
+        '<div class="card-top"><div class="avatar-row"><div class="sk sk-avatar"></div><div style="flex:1"><div class="sk sk-line" style="width:55%"></div><div class="sk sk-line" style="width:36%;height:8px"></div></div></div><div class="sk" style="width:76px;height:24px;border-radius:99px"></div></div>' +
+        '<div class="sk sk-line" style="width:88%"></div>' +
+        '<div class="sk sk-line" style="width:100%"></div>' +
+        '<div class="sk sk-line" style="width:74%;margin-bottom:16px"></div>' +
+        '<div class="sk sk-line" style="width:90%"></div>' +
+        '<div class="sk sk-line" style="width:82%"></div>' +
+        '<div class="sk sk-line" style="width:66%;margin-bottom:16px"></div>' +
+        '<div style="display:flex;gap:9px;margin-top:6px"><div class="sk sk-btn"></div><div class="sk sk-btn"></div></div>' +
+        '</div>';
+    }
+    return html;
+  }
+
+  function cardHTML(p) {
+    var ps = profileState(p.id);
+    var meta = runMeta(ps);
+    var busyStart = !!state.busy[p.id + ':start'];
+    var busyStop = !!state.busy[p.id + ':stop'];
+    var busyAny = busyStart || busyStop;
+    var connected = state.connected;
+    var startDisabled = !connected || busyAny || ps.status === 'online' || ps.status === 'queued' || ps.status === 'stopping';
+    var stopDisabled = !connected || busyAny || ps.status === 'offline';
+    var startLabel = busyStart ? 'Bhej raha hoon…' : (ps.status === 'online' ? 'Online hai ✓' : (ps.status === 'queued' ? 'Queue me hai…' : 'Server me bhejo'));
+    var stopLabel = busyStop ? 'Hata raha hoon…' : (ps.status === 'stopping' ? 'Hat raha hai…' : 'Server se hatao');
+    var linkHTML = meta.url ? '<a href="' + esc(meta.url) + '" target="_blank" rel="noopener">Logs ↗</a>' : '';
+    return '<article class="profile-card ' + (ps.status === 'online' ? 'is-online' : '') + '" style="--accent:' + esc(p.accent || '#39e58c') + '" data-profile="' + esc(p.id) + '">' +
+      '<div class="card-top">' +
+        '<div class="avatar-row"><div class="avatar" aria-hidden="true">' + esc(p.emoji || '🤖') + '</div><div style="min-width:0"><div class="bot-name">' + esc(p.name) + '</div><div class="bot-role">' + esc(p.role) + '</div></div></div>' +
+        '<span class="status-badge ' + ps.status + '" title="' + esc(STATUS_LABEL[ps.status]) + '"><span class="s-dot"></span>' + esc(STATUS_LABEL[ps.status]) + '</span>' +
+      '</div>' +
+      '<p class="tagline">' + esc(p.tagline) + '</p>' +
+      '<p class="bio">' + esc(p.bio) + '</p>' +
+      '<ul class="duties">' + (p.duties || []).map(function (d) { return '<li>' + esc(d) + '</li>'; }).join('') + '</ul>' +
+      '<div class="meta-row"><span class="pin">◈</span><span>' + esc(p.location || 'LoL SMP') + '</span></div>' +
+      '<div class="run-line"><span>' + esc(meta.text) + '</span>' + linkHTML + '</div>' +
+      '<div class="card-actions">' +
+        '<button class="action-btn start" type="button" data-act="start" data-id="' + esc(p.id) + '"' + (startDisabled ? ' disabled' : '') + '>' + (busyStart ? '<span class="spinner"></span>' : '') + esc(startLabel) + '</button>' +
+        '<button class="action-btn stop" type="button" data-act="stop" data-id="' + esc(p.id) + '"' + (stopDisabled ? ' disabled' : '') + '>' + (busyStop ? '<span class="spinner"></span>' : '') + esc(stopLabel) + '</button>' +
+      '</div>' +
+      (connected ? '' : '<div class="offline-note">Control ke liye <button type="button" data-open-connect="1">GitHub connect karo</button></div>') +
+      '</article>';
+  }
+
+  function render() {
+    // Top bar + hero connect state
+    var btn = $('connectBtn');
+    var txt = $('connectBtnText');
+    if (state.connected) {
+      btn.classList.add('connected');
+      txt.textContent = '@' + (state.githubUser || 'github');
+      btn.title = 'GitHub connected — click karke manage ya disconnect karo';
+      $('heroConnect').textContent = 'GitHub connected ✓';
+    } else {
+      btn.classList.remove('connected');
+      txt.textContent = 'GitHub Connect';
+      btn.title = 'GitHub se connect karo';
+      $('heroConnect').textContent = 'GitHub se jodo →';
+    }
+
+    // Stats
+    var counts = { online: 0, queued: 0, stopping: 0, offline: 0 };
+    state.profiles.forEach(function (p) { counts[profileState(p.id).status]++; });
+    var total = state.profiles.length;
+    var active = counts.online + counts.queued;
+    $('statTotal').textContent = total || '–';
+    $('statActive').textContent = state.profilesLoaded ? active : '–';
+    $('tileOnline').textContent = state.profilesLoaded ? counts.online : '–';
+    $('tileQueued').textContent = state.profilesLoaded ? counts.queued : '–';
+    $('tileOffline').textContent = state.profilesLoaded ? (counts.offline + counts.stopping) : '–';
+    var caption = 'GitHub se status load ho raha hai…';
+    if (state.profilesLoaded) {
+      if (state.runsError && !state.runsFetchedAt) caption = 'Status abhi load nahi hua — Refresh dabao.';
+      else if (state.runsError) caption = 'Status thoda purana hai · <b>Refresh</b> dabao';
+      else caption = 'Live GitHub Actions status · ' + (state.connected ? 'har 8s refresh' : 'har 90s refresh');
+    }
+    $('statCaption').innerHTML = caption;
+    $('serverIp').textContent = CFG.server;
+
+    // Runs state line
+    var rs = $('runsState');
+    var rst = $('runsStateText');
+    if (state.runsError) {
+      rs.classList.add('error');
+      rst.textContent = state.runsError;
+    } else if (state.runsFetchedAt) {
+      rs.classList.remove('error');
+      rst.textContent = 'GitHub synced · ' + fmtAgo(new Date(state.runsFetchedAt).toISOString());
+    } else {
+      rs.classList.remove('error');
+      rst.textContent = 'Status load ho raha hai…';
+    }
+
+    // Grid
+    var grid = $('profilesGrid');
+    if (!state.profilesLoaded && !state.profilesError) {
+      if (!grid.querySelector('.skeleton')) grid.innerHTML = skeletonHTML();
+      return;
+    }
+    if (state.profilesError) {
+      grid.innerHTML = '<div class="how-card" style="grid-column:1/-1;text-align:center;padding:36px 20px"><h3 style="margin-bottom:8px">Profiles load nahi hue</h3><p>' + esc(state.profilesError) + '</p><button class="ghost-btn" type="button" id="retryProfiles" style="margin-top:14px">Dobara try karo</button></div>';
+      var rp = $('retryProfiles');
+      if (rp) rp.onclick = loadProfiles;
+      return;
+    }
+    grid.innerHTML = state.profiles.map(cardHTML).join('');
+  }
+
+  /* ------------------------------ data loading ------------------------------ */
+  async function loadProfiles() {
+    state.profilesError = '';
+    try {
+      var res = await fetch('bots.json', { cache: 'no-store' });
+      if (!res.ok) throw new Error('bots.json (' + res.status + ')');
+      var data = await res.json();
+      var list = Array.isArray(data) ? data : (data.profiles || []);
+      list.sort(function (a, b) { return (Number(a.order) || 99) - (Number(b.order) || 99) || String(a.name).localeCompare(String(b.name)); });
+      state.profiles = list;
+      state.profilesLoaded = true;
+      if (data && data.server) CFG.server = data.server;
+    } catch (e) {
+      state.profilesError = 'bots.json nahi mila. Page reload karo ya thodi der baad try karo.';
+    }
+    render();
+  }
+
+  async function refreshRuns(opts) {
+    opts = opts || {};
+    if (!opts.silent) {
+      $('refreshBtn').disabled = true;
+      $('refreshBtn').style.opacity = '0.6';
+    }
+    try {
+      var data = await gh('/repos/' + CFG.owner + '/' + CFG.repo + '/actions/workflows/' + CFG.workflow + '/runs?per_page=50', { token: state.connected ? state.token : '' });
+      state.runs = (data && data.workflow_runs) || [];
+      state.runsError = '';
+      state.runsFetchedAt = Date.now();
+    } catch (e) {
+      // Agar connected token se read fail ho raha ho to public read try karo.
+      if (state.connected && (e.status === 401 || e.status === 403)) {
+        try {
+          var pub = await gh('/repos/' + CFG.owner + '/' + CFG.repo + '/actions/workflows/' + CFG.workflow + '/runs?per_page=50', { token: '' });
+          state.runs = (pub && pub.workflow_runs) || [];
+          state.runsFetchedAt = Date.now();
+          state.runsError = 'Token se read nahi hua — public status dikh raha hai.';
+        } catch (e2) {
+          state.runsError = friendlyError(e2);
+        }
+      } else {
+        state.runsError = friendlyError(e);
+      }
+    } finally {
+      if (!opts.silent) {
+        $('refreshBtn').disabled = false;
+        $('refreshBtn').style.opacity = '1';
+      }
+      render();
+    }
+  }
+
+  function schedulePoll() {
+    clearTimeout(state.pollTimer);
+    var delay = state.connected ? 8000 : 90000;
+    state.pollTimer = setTimeout(async function () {
+      if (!document.hidden) await refreshRuns({ silent: true });
+      schedulePoll();
+    }, delay);
+  }
+
+  /* ------------------------------ actions ------------------------------ */
+  async function sendAction(id) {
+    var p = state.profiles.find(function (x) { return x.id === id; });
+    if (!p) return;
+    if (!state.connected) {
+      openModal();
+      toast('Pehle GitHub connect karo, phir bot bhej / hata sakte ho.', '');
+      return;
+    }
+    var ps = profileState(id);
+    // Action current state se decide hota hai: online/queued => stop, offline => start, stopping => none.
+    var action;
+    if (ps.status === 'stopping') return;
+    if (ps.status === 'online' || ps.status === 'queued') action = 'stop';
+    else action = 'start';
+
+    if (state.busy[id + ':start'] || state.busy[id + ':stop']) return;
+    state.busy[id + ':' + action] = true;
+    render();
+    try {
+      await gh('/repos/' + CFG.owner + '/' + CFG.repo + '/actions/workflows/' + CFG.workflow + '/dispatches', {
+        method: 'POST',
+        body: { ref: CFG.branch, inputs: { profile: id, action: action, max_minutes: '340' } }
+      });
+      toast(action === 'start' ? (p.name + ' ko server me bheja ja raha hai…') : (p.name + ' ko server se hataya ja raha hai…'), 'ok');
+      await sleep(1200);
+      await refreshRuns({ silent: true });
+      setTimeout(function () { refreshRuns({ silent: true }); }, 2500);
+      setTimeout(function () { refreshRuns({ silent: true }); }, 6000);
+      setTimeout(function () { refreshRuns({ silent: true }); }, 12000);
+    } catch (e) {
+      if (e.status === 401) {
+        disconnect(false);
+        openModal();
+        setConnectError(friendlyError(e));
+      }
+      toast(friendlyError(e), 'err');
+    } finally {
+      state.busy[id + ':' + action] = false;
+      render();
+    }
+  }
+
+  async function onGridClick(ev) {
+    var openBtn = ev.target.closest('[data-open-connect]');
+    if (openBtn) { openModal(); return; }
+    var btn = ev.target.closest('button[data-act]');
+    if (!btn || btn.disabled) return;
+    var id = btn.getAttribute('data-id');
+    await sendAction(id);
+  }
+
+  /* ------------------------------ modal / auth ------------------------------ */
+  function setConnectError(msg) {
+    var box = $('connectError');
+    if (!msg) { box.hidden = true; box.textContent = ''; return; }
+    box.hidden = false;
+    box.textContent = msg;
+  }
+
+  function openModal() {
+    var modal = $('modal');
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+    setConnectError('');
+    if (state.connected) {
+      $('connectView').hidden = true;
+      $('connectedView').hidden = false;
+      var name = state.githubUser || 'github';
+      $('connectedName').textContent = '@' + name;
+      $('connectedAvatar').textContent = name.slice(0, 1).toUpperCase();
+      $('connectedInfo').hidden = true;
+    } else {
+      $('connectView').hidden = false;
+      $('connectedView').hidden = true;
+      setTimeout(function () { try { $('tokenInput').focus(); } catch (e) {} }, 120);
+    }
+  }
+
+  function closeModal() {
+    var modal = $('modal');
+    modal.classList.remove('open');
+    modal.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+    setConnectError('');
+    $('tokenSubmit').disabled = false;
+    $('tokenSubmit').textContent = 'Connect';
+  }
+
+  async function connectToken(raw) {
+    var token = String(raw || '').trim();
+    if (!token) { setConnectError('Token paste karo.'); return; }
+    if (!/^(github_pat_|ghp_|gho_|ghu_|ghs_|ghr_)/.test(token)) {
+      setConnectError('Ye GitHub token jaisa nahi lag raha. Token github_pat_… ya ghp_… se shuru hota hai.');
+      return;
+    }
+    setConnectError('');
+    var btn = $('tokenSubmit');
+    btn.disabled = true;
+    btn.textContent = 'Check kar raha hoon…';
+    try {
+      var user = await verifyToken(token);
+      state.token = token;
+      state.connected = true;
+      state.githubUser = user.login || 'github';
+      try { localStorage.setItem(TOKEN_KEY, token); } catch (e) {}
+      $('tokenInput').value = '';
+      closeModal();
+      toast('GitHub connected — welcome @' + state.githubUser + '!', 'ok');
+      render();
+      await refreshRuns({ silent: true });
+      schedulePoll();
+    } catch (e) {
+      setConnectError(friendlyError(e));
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Connect';
+    }
+  }
+
+  function disconnect(showToast) {
+    state.token = '';
+    state.connected = false;
+    state.githubUser = null;
+    try { localStorage.removeItem(TOKEN_KEY); } catch (e) {}
+    render();
+    if (showToast !== false) toast('GitHub disconnect ho gaya. Token browser se hata diya.', '');
+  }
+
+  function bind() {
+    $('profilesGrid').addEventListener('click', onGridClick);
+    $('refreshBtn').addEventListener('click', async function () {
+      $('refreshBtn').disabled = true;
+      $('refreshBtn').style.opacity = '0.6';
+      await refreshRuns({ silent: true });
+      $('refreshBtn').disabled = false;
+      $('refreshBtn').style.opacity = '1';
+      if (state.runsError) toast(state.runsError, 'err');
+    });
+    $('connectBtn').addEventListener('click', openModal);
+    $('heroConnect').addEventListener('click', openModal);
+    $('modalClose').addEventListener('click', closeModal);
+    $('modalDone').addEventListener('click', closeModal);
+    $('modal').addEventListener('click', function (ev) { if (ev.target === $('modal')) closeModal(); });
+    document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && $('modal').classList.contains('open')) closeModal(); });
+    $('tokenForm').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      connectToken($('tokenInput').value);
+    });
+    $('disconnectBtn').addEventListener('click', function () {
+      disconnect(true);
+      closeModal();
+      refreshRuns({ silent: true });
+      schedulePoll();
+    });
+    $('copyIp').addEventListener('click', async function () {
+      var text = CFG.server;
+      try {
+        if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(text);
+        else {
+          var ta = document.createElement('textarea');
+          ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+        }
+        var b = $('copyIp');
+        b.textContent = 'Copied ✓';
+        setTimeout(function () { b.textContent = 'Copy IP'; }, 1600);
+      } catch (e) {
+        toast('Copy nahi hua — IP: ' + text, 'err');
+      }
+    });
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden && Date.now() - state.runsFetchedAt > 15000) refreshRuns({ silent: true });
+    });
+    window.addEventListener('online', function () { refreshRuns({ silent: true }); });
+  }
+
+  async function init() {
+    bind();
+    render();
+    await loadProfiles();
+
+    // Saved token verify karo (agar invalid/expire ho to silently hata do).
+    var saved = '';
+    try { saved = localStorage.getItem(TOKEN_KEY) || ''; } catch (e) {}
+    if (saved) {
+      try {
+        var user = await verifyToken(saved);
+        state.token = saved;
+        state.connected = true;
+        state.githubUser = user.login || 'github';
+      } catch (e) {
+        try { localStorage.removeItem(TOKEN_KEY); } catch (e2) {}
+        state.connected = false;
+        state.token = '';
+        state.githubUser = null;
+        state.authNotice = 'Purana GitHub token expire ho gaya tha — dobara connect karo.';
+        setTimeout(function () { toast(state.authNotice, ''); }, 500);
+      }
+    }
+    render();
+    await refreshRuns({ silent: true });
+    schedulePoll();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "id": "xpfarmer",
+  "name": "XpFarmer",
+  "role": "XP Farm Specialist",
+  "emoji": "??",
+  "accent": "#34d399",
+  "tagline": "XP farm ka permanent kaamgar.",
+  "bio": "XP farm par 24/7 AFK rehta hai, sneak pakad ke rakhta hai aur aas-paas ke mobs se khud ko bachata hai. Server ko hamesha jaagta rakhta hai.",
+  "duties": [
+    "XP farm par 24/7 AFK duty",
+    "Sneak lock ? apni jagah se hilta nahi",
+    "Aas-paas ke mobs clear karta hai",
+    "Chat ka simple jawab deta hai"
+  ],
+  "location": "XP Farm ? 703, 19, 1717",
+  "script": "farmer/afk.js",
+  "bot_names": "",
+  "bot_slot": "",
+  "featured": true,
+  "order": 1
+}
