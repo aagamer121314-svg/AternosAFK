@@ -715,7 +715,7 @@
   };
   var TOKEN_KEY = 'lolsmp_bot_control_token_v1';
   var ACTIVE = { queued: 1, in_progress: 1, waiting: 1, requested: 1, pending: 1 };
-  var STATUS_LABEL = { online: 'Server me online', queued: 'Queue me hai…', stopping: 'Hat raha hai…', offline: 'Offline' };
+  var STATUS_LABEL = { online: 'Server me online', queued: 'Start ho raha hai…', stopping: 'Hat raha hai…', offline: 'Offline' };
 
   var state = {
     profiles: [],
@@ -831,21 +831,16 @@
       var ref = await gh('/repos/' + CFG.owner + '/' + CFG.repo + '/git/ref/heads/' + CFG.branch);
       var baseSha = ref.object.sha;
       var baseCommit = await gh('/repos/' + CFG.owner + '/' + CFG.repo + '/git/commits/' + baseSha);
-      var tree = [];
       var paths = Object.keys(changes);
-      for (var i = 0; i < paths.length; i++) {
-        var p = paths[i];
+      var tree = await Promise.all(paths.map(async function (p) {
         var content = changes[p];
-        if (content === null) {
-          tree.push({ path: p, mode: '100644', type: 'blob', sha: null });
-        } else {
-          var blob = await gh('/repos/' + CFG.owner + '/' + CFG.repo + '/git/blobs', {
-            method: 'POST',
-            body: { content: b64utf8(content), encoding: 'base64' }
-          });
-          tree.push({ path: p, mode: '100644', type: 'blob', sha: blob.sha });
-        }
-      }
+        if (content === null) return { path: p, mode: '100644', type: 'blob', sha: null };
+        var blob = await gh('/repos/' + CFG.owner + '/' + CFG.repo + '/git/blobs', {
+          method: 'POST',
+          body: { content: b64utf8(content), encoding: 'base64' }
+        });
+        return { path: p, mode: '100644', type: 'blob', sha: blob.sha };
+      }));
       var newTree = await gh('/repos/' + CFG.owner + '/' + CFG.repo + '/git/trees', {
         method: 'POST',
         body: { base_tree: baseCommit.tree.sha, tree: tree }
@@ -962,7 +957,7 @@
       return { text: ps.stopRun ? 'Stop command GitHub par chal raha hai…' : 'Server se hataya ja raha hai…', url: ps.stopRun ? ps.stopRun.html_url : '' };
     }
     if (ps.status === 'queued') {
-      return { text: ps.startRun ? ('GitHub queue me hai (run #' + ps.startRun.run_number + ') — bot jald join karega.') : 'Queue me hai…', url: ps.startRun ? ps.startRun.html_url : '' };
+      return { text: ps.startRun ? ('Start ho raha hai (run #' + ps.startRun.run_number + ') — bot jald join karega.') : 'Start ho raha hai…', url: ps.startRun ? ps.startRun.html_url : '' };
     }
     if (ps.status === 'online') {
       var ms = ps.startRun ? (Date.now() - new Date(ps.startRun.run_started_at || ps.startRun.created_at).getTime()) : 0;
@@ -1189,7 +1184,7 @@
 
   function schedulePoll() {
     clearTimeout(state.pollTimer);
-    var delay = state.connected ? 8000 : 90000;
+    var delay = state.connected ? 2000 : 60000;
     state.pollTimer = setTimeout(async function () {
       if (!document.hidden) await refreshRuns({ silent: true });
       schedulePoll();
@@ -1216,11 +1211,10 @@
         body: { ref: CFG.branch, inputs: { profile: id, action: action, max_minutes: '340' } }
       });
       toast(action === 'start' ? (p.name + ' (' + id + ') Start — GitHub par run khud ban gaya.' ) : (p.name + ' (' + id + ') Stop — GitHub par run cancel ho raha hai.'), 'ok');
-      await sleep(1200);
-      await refreshRuns({ silent: true });
-      setTimeout(function () { refreshRuns({ silent: true }); }, 2500);
-      setTimeout(function () { refreshRuns({ silent: true }); }, 6000);
-      setTimeout(function () { refreshRuns({ silent: true }); }, 12000);
+      refreshRuns({ silent: true });
+      setTimeout(function () { refreshRuns({ silent: true }); }, 1000);
+      setTimeout(function () { refreshRuns({ silent: true }); }, 3000);
+      setTimeout(function () { refreshRuns({ silent: true }); }, 8000);
     } catch (e) {
       delete state.pending[id];
       if (e.status === 401) {
@@ -1278,11 +1272,10 @@
       setConnectError('Token galat ya expire ho gaya. Naya token connect karo.');
     }
     render();
-    await sleep(1200);
-    await refreshRuns({ silent: true });
-    setTimeout(function () { refreshRuns({ silent: true }); }, 2500);
-    setTimeout(function () { refreshRuns({ silent: true }); }, 6000);
-    setTimeout(function () { refreshRuns({ silent: true }); }, 12000);
+    refreshRuns({ silent: true });
+    setTimeout(function () { refreshRuns({ silent: true }); }, 1000);
+    setTimeout(function () { refreshRuns({ silent: true }); }, 3000);
+    setTimeout(function () { refreshRuns({ silent: true }); }, 8000);
   }
 
   /* ------------------------------ add / remove bot ------------------------------ */
@@ -1417,11 +1410,13 @@
       state.adding = false;
       closeAddModal();
       render();
-      toast(name + ' (' + id + ') add ho gaya — GitHub commit ' + sha.slice(0, 7) + ' ✓', 'ok');
+      toast(name + ' (' + id + ') add ho gaya — GitHub commit ' + sha.slice(0, 7) + ' ✓ Ab start ho raha hai…', 'ok');
       setTimeout(function () {
         var el = document.querySelector('[data-profile="' + id + '"]');
         if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }, 180);
+      // Add karte hi bot ko start kar do — alag se Start dabane ki zaroorat nahi.
+      sendAction(id, 'start');
     } catch (e) {
       state.adding = false;
       setAddError(friendlyError(e));
@@ -1495,7 +1490,8 @@
       closeRemoveModal();
       render();
       toast(p.name + ' (' + id + ') remove ho gaya — GitHub commit ' + sha.slice(0, 7) + ' ✓' + (stopped ? ' Stop bhi bheja gaya.' : ''), 'ok');
-      setTimeout(function () { refreshRuns({ silent: true }); }, 1200);
+      refreshRuns({ silent: true });
+      setTimeout(function () { refreshRuns({ silent: true }); }, 1000);
       setTimeout(function () { refreshRuns({ silent: true }); }, 4000);
     } catch (e) {
       state.removing = false;
@@ -1656,7 +1652,7 @@
       }
     });
     document.addEventListener('visibilitychange', function () {
-      if (!document.hidden && Date.now() - state.runsFetchedAt > 15000) refreshRuns({ silent: true });
+      if (!document.hidden && Date.now() - state.runsFetchedAt > 1000) refreshRuns({ silent: true });
     });
     window.addEventListener('online', function () { refreshRuns({ silent: true }); });
   }

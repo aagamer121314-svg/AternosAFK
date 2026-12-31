@@ -98,6 +98,27 @@ const FIXED_BOT_NAMES = ['AyaanXBot1', 'AyaanXBot2', 'AyaanXBot3', 'AyaanXBot4']
 // Owner ke naam kabhi bot name na banein.
 const RESERVED_NAMES = ['ayaanxdeathh', 'ayaanwarrior0'];
 
+// AuthMe: purane bot names server par unrestricted hain. Naya bot (dashboard se add)
+// AuthMe me register/login karna padta hai, warna login timeout par kick ho jata hai.
+const AUTHME_PASS = (process.env.BOT_AUTH_PASS || 'BotPass12345').trim();
+const AUTHME_FREE_NAMES = ['ayaanxbot1', 'ayaanxbot2', 'ayaanxbot3', 'ayaanxbot4', 'xpfarmer', 'xpfarmer2'];
+let authmeAuthed = false;
+
+function needsAuthmeLogin() {
+  return !AUTHME_FREE_NAMES.includes(String(CONFIG.username || '').toLowerCase());
+}
+
+function authmeLogin() {
+  if (authmeAuthed) return;
+  authmeAuthed = true;
+  const p = AUTHME_PASS;
+  const send = (cmd) => { try { if (bot) bot.chat(cmd); } catch (e) {} };
+  setTimeout(() => send(`/register ${p} ${p}`), 700);
+  setTimeout(() => send(`/login ${p}`), 1800);
+  setTimeout(() => send(`/login ${p}`), 3500);
+  log('authme: register/login bheja');
+}
+
 function isValidBotName(name) {
   return typeof name === 'string' && /^[A-Za-z0-9_]{3,16}$/.test(name);
 }
@@ -5753,23 +5774,32 @@ function connect() {
     recordTreesNearby(24);
     const dim = bot.game && bot.game.dimension ? bot.game.dimension : '?';
     log('spawned at', bot.entity && bot.entity.position ? bot.entity.position.toString() : '?', 'dimension=' + dim);
-    ownerJoinedAt = Date.now();
-    startBuildProtector();
-    setupPathfinder();
-    startActions();
-    startCommandFileWatcher();
-    if (xpFarmerOn) {
-      // Xp farmer mode me rotation/grind/auto-rescue band - bas shift me spot par khada rehna.
-      startOwnerWatcher();
-      startSneakKeeper();
-      void runXpFarmer(++xpFarmerGen);
-      return;
+    const finishSpawn = () => {
+      ownerJoinedAt = Date.now();
+      startBuildProtector();
+      setupPathfinder();
+      startActions();
+      startCommandFileWatcher();
+      if (xpFarmerOn) {
+        // Xp farmer mode me rotation/grind/auto-rescue band - bas shift me spot par khada rehna.
+        startOwnerWatcher();
+        startSneakKeeper();
+        void runXpFarmer(++xpFarmerGen);
+        return;
+      }
+      onSpawnPro();
+      scheduleRotation();
+      setTimeout(() => {
+        if (bot && bot.entity && !gearBusy && !fightActive && !currentTask) void autoRescue();
+      }, 9000);
+    };
+    if (needsAuthmeLogin() && !authmeAuthed) {
+      // Pehle AuthMe login, phir hi movement/home commands (warna block/kick ho jata hai).
+      authmeLogin();
+      setTimeout(finishSpawn, 7000);
+    } else {
+      finishSpawn();
     }
-    onSpawnPro();
-    scheduleRotation();
-    setTimeout(() => {
-      if (bot && bot.entity && !gearBusy && !fightActive && !currentTask) void autoRescue();
-    }, 9000);
   });
 
   // Server ne khud teleport kiya (/tp, /home, respawn) — pathfinder purane goal
@@ -5878,6 +5908,7 @@ function connect() {
 
   bot.on('end', (reason) => {
     log('disconnected:', reason || 'unknown');
+    authmeAuthed = false;
     const wasRotating = rotating;
     const wasRegear = regearPending;
     connecting = false;

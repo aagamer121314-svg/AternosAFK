@@ -1,16 +1,14 @@
 name: LoLSMP Bots
 
 # Web dashboard (docs/index.html) isi workflow ko dispatch karta hai.
-# profile = bots/<id>.json ka id (dashboard se add/remove hone wale naye bots bhi)
-# start = ek bot ko server me bhejo (24/7 auto-continue ke saath)
-# stop  = us bot ka active run cancel karo -> bot server se hat jata hai
+# Simple: Start = turant bot run, Stop = active run cancel (koi queue/guard nahi).
 run-name: "bot:${{ inputs.profile }}:${{ inputs.action }}"
 
 on:
   workflow_dispatch:
     inputs:
       profile:
-        description: 'Bot profile id (bots/<id>.json) — dashboard se add kiye bot ka id bhi chalega'
+        description: 'Bot profile id (bots/<id>.json)'
         required: true
         type: string
       action:
@@ -22,7 +20,7 @@ on:
           - start
           - stop
       max_minutes:
-        description: 'Ek run kitne minute chale (default 340, max 350)'
+        description: 'Ek run kitne minute chale (default 340)'
         required: false
         default: '340'
 
@@ -35,7 +33,7 @@ jobs:
   stop:
     if: ${{ inputs.action == 'stop' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
       - name: Server se bot hatao
         env:
@@ -46,63 +44,25 @@ jobs:
         run: |
           set -euo pipefail
           echo "Stopping bot:$PROFILE"
-          found_any=0
-          for attempt in 1 2 3 4 5 6 7 8 9 10 11 12; do
+          for attempt in 1 2 3 4; do
             ids=$(gh api "repos/$GH_REPO/actions/workflows/bots.yml/runs?per_page=100" \
               --jq ".workflow_runs[] | select(.id != ${THIS_RUN} and (.status == \"in_progress\" or .status == \"queued\" or .status == \"waiting\" or .status == \"requested\" or .status == \"pending\") and .display_title == \"bot:${PROFILE}:start\") | .id")
             if [ -z "$ids" ]; then
-              if [ "$found_any" -eq 1 ]; then
-                echo "DONE: $PROFILE server se hat gaya (koi active run nahi)."
-              else
-                echo "$PROFILE pehle se offline hai."
-              fi
+              echo "DONE: $PROFILE server se hat gaya."
               exit 0
             fi
             for id in $ids; do
-              found_any=1
               echo "Cancel run $id ..."
               gh run cancel "$id" -R "$GH_REPO" || true
             done
-            sleep 5
+            sleep 3
           done
-          echo "WARN: kuch runs abhi bhi cancelling me hain. Page refresh karke dekho."
+          echo "Cancel bhej diya."
           exit 0
-
-  # ---------------------------------------------------------------- GUARD
-  guard:
-    if: ${{ inputs.action == 'start' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    outputs:
-      should_start: ${{ steps.check.outputs.should_start }}
-    steps:
-      - name: Duplicate run check
-        id: check
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          PROFILE: ${{ inputs.profile }}
-          THIS_RUN: ${{ github.run_id }}
-        run: |
-          set -euo pipefail
-          # Chain-dispatched naya run pehle purane run ke khatam hone ka 0-30s wait kar sakta hai.
-          for attempt in 1 2 3 4 5 6; do
-            active=$(gh api "repos/$GH_REPO/actions/workflows/bots.yml/runs?per_page=100" \
-              --jq ".workflow_runs[] | select(.id != ${THIS_RUN} and (.status == \"in_progress\" or .status == \"queued\" or .status == \"waiting\" or .status == \"requested\" or .status == \"pending\") and .display_title == \"bot:${PROFILE}:start\") | .id")
-            if [ -z "$active" ]; then
-              echo "should_start=true" >> "$GITHUB_OUTPUT"
-              exit 0
-            fi
-            echo "Attempt $attempt: $PROFILE already active (run $active), waiting..."
-            sleep 5
-          done
-          echo "should_start=false" >> "$GITHUB_OUTPUT"
-          echo "$PROFILE pehle se chal raha hai — duplicate start skip."
 
   # ---------------------------------------------------------------- START
   start:
-    needs: guard
-    if: ${{ needs.guard.outputs.should_start == 'true' }}
+    if: ${{ inputs.action == 'start' }}
     runs-on: ubuntu-latest
     timeout-minutes: 355
     env:
@@ -139,13 +99,12 @@ jobs:
           echo "Script: ${{ steps.prof.outputs.script }}"
           node "${{ steps.prof.outputs.script }}"
 
-  # ---------------------------------------------------------------- AUTO-CONTINUE
-  # Bot 340 min pe clean exit kare to agla run queue karo (24/7), jab tak user "Hatao" na dabaye.
+  # ---------------------------------------------------------------- AUTO-CONTINUE (24/7)
   chain:
     needs: start
     if: ${{ always() && needs.start.result == 'success' && inputs.action == 'start' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
       - name: Next shift queue karo
         env:
@@ -155,10 +114,9 @@ jobs:
           MINUTES: ${{ inputs.max_minutes || '340' }}
         run: |
           set -euo pipefail
-          # Chhote / invalid test runs auto-loop nahi karte.
           if ! [[ "${MINUTES}" =~ ^[0-9]+$ ]] || [ "${MINUTES}" -lt 30 ]; then
-            echo "Short/invalid test run ($MINUTES min) — auto-continue skip."
+            echo "Short test run ($MINUTES min) — auto-continue skip."
             exit 0
           fi
           gh workflow run bots.yml --ref main -f profile="$PROFILE" -f action=start -f max_minutes="$MINUTES"
-          echo "Next 24/7 shift queued for $PROFILE."
+          echo "Next shift queued for $PROFILE."
