@@ -240,6 +240,13 @@
   }
   .bot-name { font-size: 18px; font-weight: 700; letter-spacing: -0.2px; line-height: 1.15; }
   .bot-role { color: var(--accent); font-size: 10.5px; font-weight: 700; letter-spacing: 1.1px; text-transform: uppercase; margin-top: 4px; }
+  .bot-id {
+    display: inline-flex; align-items: center; gap: 6px; margin-top: 7px;
+    padding: 3px 8px 3px 6px; border-radius: 7px;
+    border: 1px solid var(--line); background: rgba(4, 8, 14, 0.55);
+    font-family: var(--mono); font-size: 10px; color: #cfe1f7; line-height: 1.3;
+  }
+  .bot-id span { color: var(--dim); font-family: var(--font); font-size: 9px; font-weight: 700; letter-spacing: 0.9px; text-transform: uppercase; }
   .status-badge {
     display: inline-flex; align-items: center; gap: 7px; flex: 0 0 auto;
     padding: 6px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;
@@ -434,11 +441,11 @@
     <section class="hero">
       <div class="hero-copy">
         <div class="eyebrow"><span class="pulse"></span> Live Control Room</div>
-        <h1>Bots ko server me <em>bhejo</em>,<br />ya ek click me <em>hatao</em>.</h1>
-        <p>Har bot ki apni profile, apna kaam aur live status. Bhejne par GitHub Actions bot ko uthata hai, hataane par turant disconnect. Sab kuch isi page se.</p>
+        <h1>Bot ka <em>Start</em> dabao,<br />GitHub khud <em>update</em> hoga.</h1>
+        <p>Har bot ka apna <b>Bot ID</b>, profile aur live status. Start dabao to GitHub par run khud ban jata hai aur bot server me join karta hai. Stop dabao to turant disconnect. Workflow manually chalane ki zaroorat nahi.</p>
         <div class="hero-actions">
           <button class="primary-btn" id="heroConnect" type="button">GitHub se jodo <span class="arrow">→</span></button>
-          <a class="ghost-btn" id="actionsLink" href="https://github.com/aagamer121314-svg/AternosAFK/actions/workflows/bots.yml" target="_blank" rel="noopener">Actions kholo ↗</a>
+          <a class="ghost-btn" id="actionsLink" href="https://github.com/aagamer121314-svg/AternosAFK/actions/workflows/bots.yml" target="_blank" rel="noopener">GitHub par dekho ↗</a>
         </div>
         <div class="hero-note">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
@@ -476,7 +483,7 @@
         <div>
           <div class="section-kicker">Bot Profiles</div>
           <h2 id="profilesTitle">Kaun kya karta hai</h2>
-          <p class="section-sub">Bhejne ke liye card ke <b style="color:var(--text)">Server me bhejo</b> par click karo. Hataana ho to <b style="color:var(--text)">Server se hatao</b>.</p>
+          <p class="section-sub">Har card par <b style="color:var(--text)">Bot ID</b> aur <b style="color:var(--text)">Start / Stop</b> hai. Click karte hi GitHub par run khud update hota hai.</p>
         </div>
         <div class="runs-state" id="runsState"><span class="mini-dot"></span><span id="runsStateText">Status load ho raha hai…</span></div>
       </div>
@@ -495,26 +502,26 @@
       <div class="how-grid">
         <div class="how-card">
           <div class="how-num">STEP 01</div>
-          <h3>GitHub connect karo</h3>
-          <p>Apne GitHub account ka fine-grained token paste karo jisme sirf is repo ka <b>Actions: Read &amp; write</b> permission ho. Token is browser me hi rehta hai.</p>
+          <h3>Ek baar GitHub connect karo</h3>
+          <p>Apne GitHub account ka fine-grained token paste karo jisme sirf is repo ka <b>Actions: Read &amp; write</b> permission ho. Token is browser me hi rehta hai — dobara nahi maangega.</p>
         </div>
         <div class="how-card">
           <div class="how-num">STEP 02</div>
-          <h3>Bot ko bhejo</h3>
-          <p>Card par <b>Server me bhejo</b> dabao. GitHub Actions workflow <code>bots.yml</code> chalu hota hai, bot join karta hai aur 24/7 auto-continue karta rehta hai.</p>
+          <h3>Bot ID ke saath Start dabao</h3>
+          <p>Card par <b>Start</b> dabao. GitHub par us Bot ID ka run <b>khud ban jata hai</b>, bot server me join karta hai aur auto-continue karta rehta hai. Koi workflow manually nahi chalana.</p>
         </div>
         <div class="how-card">
           <div class="how-num">STEP 03</div>
-          <h3>Jab mann kare hatao</h3>
-          <p><b>Server se hatao</b> dabao — active run cancel ho jata hai, bot turant server se nikal jata hai. Dobara bhejna ho to phir se start karo.</p>
+          <h3>Stop dabao, bas</h3>
+          <p><b>Stop</b> dabao — GitHub par active run cancel ho jata hai aur bot turant server se nikal jata hai. Status page par 8 second me khud update hota rehta hai.</p>
         </div>
       </div>
     </section>
   </main>
 
   <footer>
-    <div>LoLSMP Bot Control · GitHub Actions se juda hua · Profiles <span style="font-family:var(--mono);font-size:11px">bots/*.json</span></div>
-    <div><a href="https://github.com/aagamer121314-svg/AternosAFK" target="_blank" rel="noopener">Repository ↗</a> &nbsp;·&nbsp; <a href="https://github.com/aagamer121314-svg/AternosAFK/actions/workflows/bots.yml" target="_blank" rel="noopener">Workflow runs ↗</a></div>
+    <div>LoLSMP Bot Control · Web se Start/Stop → GitHub auto-update</div>
+    <div><a href="https://github.com/aagamer121314-svg/AternosAFK" target="_blank" rel="noopener">GitHub repo ↗</a> &nbsp;·&nbsp; <a href="https://github.com/aagamer121314-svg/AternosAFK/actions/workflows/bots.yml" target="_blank" rel="noopener">Runs history ↗</a></div>
   </footer>
 </div>
 
@@ -525,8 +532,8 @@
 
     <div id="connectView">
       <div class="modal-kicker">GitHub Connection</div>
-      <h3 id="modalTitle">Bots ko control karne ke liye GitHub jodo</h3>
-      <p class="modal-lead">Public profiles aur status bina login bhi dikhte hain. Bhejne / hataane ke liye ek token chahiye jo sirf <b style="color:var(--text)">is repo</b> ka Actions access de. Token sirf tumhare browser ke localStorage me save hota hai.</p>
+      <h3 id="modalTitle">Ek baar GitHub jodo — phir sirf Start/Stop</h3>
+      <p class="modal-lead">Profiles aur live status bina login bhi dikhte hain. Start/Stop dabane par GitHub khud update ho, iske liye ek token chahiye jo sirf <b style="color:var(--text)">is repo</b> ka Actions access de. Token sirf tumhare browser me save hota hai.</p>
       <div class="steps">
         <div class="step"><div class="step-n">1</div><div class="step-txt">Neeche se <b>fine-grained token</b> banao. Repository access me sirf <b>AternosAFK</b> select karo.</div></div>
         <div class="step"><div class="step-n">2</div><div class="step-txt">Permissions me <b>Actions → Read and write</b> on karo. Baaki sab optional / No access chhod do.</div></div>
@@ -547,7 +554,7 @@
     <div id="connectedView" hidden>
       <div class="modal-kicker">Connected</div>
       <h3>GitHub jud gaya hai</h3>
-      <p class="modal-lead">Ab tum kisi bhi profile ko server me bhej sakte ho ya hata sakte ho. Bhejne par run start hota hai aur hataane par cancel.</p>
+      <p class="modal-lead">Ab kisi bhi bot card par <b>Start</b> ya <b>Stop</b> dabao — GitHub par run khud update hoga. Kuch manually nahi karna.</p>
       <div class="connected-box">
         <div class="connected-avatar" id="connectedAvatar">G</div>
         <div style="min-width:0">
@@ -593,6 +600,7 @@
     profilesLoaded: false,
     profilesError: '',
     busy: {},
+    pending: {},
     pollTimer: null,
     authNotice: ''
   };
@@ -683,6 +691,24 @@
     };
   }
 
+  function activePending(id) {
+    var p = state.pending[id];
+    if (!p) return '';
+    if (Date.now() > p.until) { delete state.pending[id]; return ''; }
+    return p.action;
+  }
+
+  function clearSettledPending() {
+    Object.keys(state.pending).forEach(function (id) {
+      var p = state.pending[id];
+      if (!p) return;
+      if (Date.now() > p.until) { delete state.pending[id]; return; }
+      var r = runsFor(id);
+      if (p.action === 'start' && r.activeStarts.length) delete state.pending[id];
+      if (p.action === 'stop' && (!r.activeStarts.length || r.activeStops.length)) delete state.pending[id];
+    });
+  }
+
   function profileState(id) {
     var r = runsFor(id);
     var stopRun = r.activeStops[0] || null;
@@ -690,6 +716,11 @@
     var status = 'offline';
     if (stopRun) status = 'stopping';
     else if (startRun) status = startRun.status === 'in_progress' ? 'online' : 'queued';
+    else {
+      var pending = activePending(id);
+      if (pending === 'stop') status = 'stopping';
+      else if (pending === 'start') status = 'queued';
+    }
     return { status: status, startRun: startRun, stopRun: stopRun, lastStart: r.lastStart };
   }
 
@@ -782,15 +813,14 @@
     var busyStart = !!state.busy[p.id + ':start'];
     var busyStop = !!state.busy[p.id + ':stop'];
     var busyAny = busyStart || busyStop;
-    var connected = state.connected;
-    var startDisabled = !connected || busyAny || ps.status === 'online' || ps.status === 'queued' || ps.status === 'stopping';
-    var stopDisabled = !connected || busyAny || ps.status === 'offline';
-    var startLabel = busyStart ? 'Bhej raha hoon…' : (ps.status === 'online' ? 'Online hai ✓' : (ps.status === 'queued' ? 'Queue me hai…' : 'Server me bhejo'));
-    var stopLabel = busyStop ? 'Hata raha hoon…' : (ps.status === 'stopping' ? 'Hat raha hai…' : 'Server se hatao');
+    var startDisabled = busyAny || ps.status === 'online' || ps.status === 'queued' || ps.status === 'stopping';
+    var stopDisabled = busyAny || ps.status === 'offline' || ps.status === 'stopping';
+    var startLabel = busyStart ? 'Starting…' : (ps.status === 'online' ? 'Online ✓' : (ps.status === 'queued' ? 'Starting…' : 'Start'));
+    var stopLabel = busyStop ? 'Stopping…' : (ps.status === 'stopping' ? 'Stopping…' : 'Stop');
     var linkHTML = meta.url ? '<a href="' + esc(meta.url) + '" target="_blank" rel="noopener">Logs ↗</a>' : '';
     return '<article class="profile-card ' + (ps.status === 'online' ? 'is-online' : '') + '" style="--accent:' + esc(p.accent || '#39e58c') + '" data-profile="' + esc(p.id) + '">' +
       '<div class="card-top">' +
-        '<div class="avatar-row"><div class="avatar" aria-hidden="true">' + esc(p.emoji || '🤖') + '</div><div style="min-width:0"><div class="bot-name">' + esc(p.name) + '</div><div class="bot-role">' + esc(p.role) + '</div></div></div>' +
+        '<div class="avatar-row"><div class="avatar" aria-hidden="true">' + esc(p.emoji || '🤖') + '</div><div style="min-width:0"><div class="bot-name">' + esc(p.name) + '</div><div class="bot-role">' + esc(p.role) + '</div><div class="bot-id"><span>Bot ID</span>' + esc(p.id) + '</div></div></div>' +
         '<span class="status-badge ' + ps.status + '" title="' + esc(STATUS_LABEL[ps.status]) + '"><span class="s-dot"></span>' + esc(STATUS_LABEL[ps.status]) + '</span>' +
       '</div>' +
       '<p class="tagline">' + esc(p.tagline) + '</p>' +
@@ -799,10 +829,10 @@
       '<div class="meta-row"><span class="pin">◈</span><span>' + esc(p.location || 'LoL SMP') + '</span></div>' +
       '<div class="run-line"><span>' + esc(meta.text) + '</span>' + linkHTML + '</div>' +
       '<div class="card-actions">' +
-        '<button class="action-btn start" type="button" data-act="start" data-id="' + esc(p.id) + '"' + (startDisabled ? ' disabled' : '') + '>' + (busyStart ? '<span class="spinner"></span>' : '') + esc(startLabel) + '</button>' +
-        '<button class="action-btn stop" type="button" data-act="stop" data-id="' + esc(p.id) + '"' + (stopDisabled ? ' disabled' : '') + '>' + (busyStop ? '<span class="spinner"></span>' : '') + esc(stopLabel) + '</button>' +
+        '<button class="action-btn start" type="button" data-act="start" data-id="' + esc(p.id) + '"' + (startDisabled ? ' disabled' : '') + '>' + (busyStart || ps.status === 'queued' ? '<span class="spinner"></span>' : '') + esc(startLabel) + '</button>' +
+        '<button class="action-btn stop" type="button" data-act="stop" data-id="' + esc(p.id) + '"' + (stopDisabled ? ' disabled' : '') + '>' + (busyStop || ps.status === 'stopping' ? '<span class="spinner"></span>' : '') + esc(stopLabel) + '</button>' +
       '</div>' +
-      (connected ? '' : '<div class="offline-note">Control ke liye <button type="button" data-open-connect="1">GitHub connect karo</button></div>') +
+      (state.connected ? '' : '<div class="offline-note">Ek baar <button type="button" data-open-connect="1">GitHub connect karo</button> — phir Start/Stop turant chalega</div>') +
       '</article>';
   }
 
@@ -918,6 +948,7 @@
         $('refreshBtn').disabled = false;
         $('refreshBtn').style.opacity = '1';
       }
+      clearSettledPending();
       render();
     }
   }
@@ -932,36 +963,32 @@
   }
 
   /* ------------------------------ actions ------------------------------ */
-  async function sendAction(id) {
+  async function sendAction(id, action) {
     var p = state.profiles.find(function (x) { return x.id === id; });
     if (!p) return;
+    if (action !== 'start' && action !== 'stop') return;
     if (!state.connected) {
       openModal();
-      toast('Pehle GitHub connect karo, phir bot bhej / hata sakte ho.', '');
+      toast('Pehle ek baar GitHub connect karo, phir Start/Stop turant chalega.', '');
       return;
     }
-    var ps = profileState(id);
-    // Action current state se decide hota hai: online/queued => stop, offline => start, stopping => none.
-    var action;
-    if (ps.status === 'stopping') return;
-    if (ps.status === 'online' || ps.status === 'queued') action = 'stop';
-    else action = 'start';
-
     if (state.busy[id + ':start'] || state.busy[id + ':stop']) return;
     state.busy[id + ':' + action] = true;
+    state.pending[id] = { action: action, until: Date.now() + 45000 };
     render();
     try {
       await gh('/repos/' + CFG.owner + '/' + CFG.repo + '/actions/workflows/' + CFG.workflow + '/dispatches', {
         method: 'POST',
         body: { ref: CFG.branch, inputs: { profile: id, action: action, max_minutes: '340' } }
       });
-      toast(action === 'start' ? (p.name + ' ko server me bheja ja raha hai…') : (p.name + ' ko server se hataya ja raha hai…'), 'ok');
+      toast(action === 'start' ? (p.name + ' (' + id + ') Start — GitHub par run khud ban gaya.' ) : (p.name + ' (' + id + ') Stop — GitHub par run cancel ho raha hai.'), 'ok');
       await sleep(1200);
       await refreshRuns({ silent: true });
       setTimeout(function () { refreshRuns({ silent: true }); }, 2500);
       setTimeout(function () { refreshRuns({ silent: true }); }, 6000);
       setTimeout(function () { refreshRuns({ silent: true }); }, 12000);
     } catch (e) {
+      delete state.pending[id];
       if (e.status === 401) {
         disconnect(false);
         openModal();
@@ -980,7 +1007,8 @@
     var btn = ev.target.closest('button[data-act]');
     if (!btn || btn.disabled) return;
     var id = btn.getAttribute('data-id');
-    await sendAction(id);
+    var act = btn.getAttribute('data-act');
+    await sendAction(id, act);
   }
 
   /* ------------------------------ modal / auth ------------------------------ */
