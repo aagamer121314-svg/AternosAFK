@@ -1,0 +1,20 @@
+{
+  "id": "xhamster",
+  "name": "HamsterXMuthi",
+  "role": "Backup Grind Bot",
+  "emoji": "🤖",
+  "accent": "#60a5fa",
+  "tagline": "jlde kar bsdk",
+  "bio": "muthi brake",
+  "duties": [
+    "Grind support",
+    "Chat replies",
+    "Auto gear recovery"
+  ],
+  "location": "LoL SMP",
+  "script": "afk.js",
+  "bot_names": "GandXLove",
+  "bot_slot": "7",
+  "featured": false,
+  "order": 7
+}

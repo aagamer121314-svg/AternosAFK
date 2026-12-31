@@ -3,7 +3,7 @@
   "workflow": "bots.yml",
   "branch": "main",
   "server": "lolsmpreunited.mcsh.gg",
-  "updatedAt": "2026-12-31T07:41:36.697Z",
+  "updatedAt": "2026-12-31T20:31:25.982Z",
   "profiles": [
     {
       "id": "xpfarmer",
@@ -130,6 +130,26 @@
       "bot_slot": "4",
       "featured": false,
       "order": 6
+    },
+    {
+      "id": "xhamster",
+      "name": "HamsterXMuthi",
+      "role": "Backup Grind Bot",
+      "emoji": "🤖",
+      "accent": "#60a5fa",
+      "tagline": "jlde kar bsdk",
+      "bio": "muthi brake",
+      "duties": [
+        "Grind support",
+        "Chat replies",
+        "Auto gear recovery"
+      ],
+      "location": "LoL SMP",
+      "script": "afk.js",
+      "bot_names": "GandXLove",
+      "bot_slot": "7",
+      "featured": false,
+      "order": 7
     }
   ]
 }
