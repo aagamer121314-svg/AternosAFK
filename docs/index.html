@@ -444,7 +444,8 @@
         <h1>Bot ka <em>Start</em> dabao,<br />GitHub khud <em>update</em> hoga.</h1>
         <p>Har bot ka apna <b>Bot ID</b>, profile aur live status. Start dabao to GitHub par run khud ban jata hai aur bot server me join karta hai. Stop dabao to turant disconnect. Workflow manually chalane ki zaroorat nahi.</p>
         <div class="hero-actions">
-          <button class="primary-btn" id="heroConnect" type="button">GitHub se jodo <span class="arrow">→</span></button>
+          <button class="primary-btn" id="routineBtn" type="button"><span id="routineBtnText">▶ Start Normal Routine</span></button>
+          <button class="ghost-btn" id="heroConnect" type="button">GitHub se jodo →</button>
           <a class="ghost-btn" id="actionsLink" href="https://github.com/aagamer121314-svg/AternosAFK/actions/workflows/bots.yml" target="_blank" rel="noopener">GitHub par dekho ↗</a>
         </div>
         <div class="hero-note">
@@ -483,7 +484,7 @@
         <div>
           <div class="section-kicker">Bot Profiles</div>
           <h2 id="profilesTitle">Kaun kya karta hai</h2>
-          <p class="section-sub">Har card par <b style="color:var(--text)">Bot ID</b> aur <b style="color:var(--text)">Start / Stop</b> hai. Click karte hi GitHub par run khud update hota hai.</p>
+          <p class="section-sub"><b style="color:var(--text)">▶ Start Normal Routine</b> se main 3 bots ek saath start hote hain, ya har card par alag <b style="color:var(--text)">Start / Stop</b> dabao — GitHub khud update hota hai.</p>
         </div>
         <div class="runs-state" id="runsState"><span class="mini-dot"></span><span id="runsStateText">Status load ho raha hai…</span></div>
       </div>
@@ -601,6 +602,7 @@
     profilesError: '',
     busy: {},
     pending: {},
+    routineBusy: false,
     pollTimer: null,
     authNotice: ''
   };
@@ -852,6 +854,25 @@
       $('heroConnect').textContent = 'GitHub se jodo →';
     }
 
+    // Normal Routine button (featured main bots)
+    var routineBtn = $('routineBtn');
+    var routineTxt = $('routineBtnText');
+    if (routineBtn && routineTxt) {
+      var featured = state.profiles.filter(function (p) { return !!p.featured; });
+      var offlineMain = featured.filter(function (p) { return profileState(p.id).status === 'offline'; }).length;
+      if (state.routineBusy) {
+        routineBtn.disabled = true;
+        routineTxt.textContent = 'Starting Normal Routine…';
+      } else if (state.profilesLoaded && featured.length && offlineMain === 0) {
+        routineBtn.disabled = true;
+        routineTxt.textContent = 'Normal Routine Online ✓';
+      } else {
+        routineBtn.disabled = false;
+        routineTxt.textContent = '▶ Start Normal Routine';
+      }
+      routineBtn.title = featured.length ? ('Ek click me start: ' + featured.map(function (p) { return p.name; }).join(', ')) : 'Normal routine ke main bots start karo';
+    }
+
     // Stats
     var counts = { online: 0, queued: 0, stopping: 0, offline: 0 };
     state.profiles.forEach(function (p) { counts[profileState(p.id).status]++; });
@@ -1001,6 +1022,56 @@
     }
   }
 
+  async function startNormalRoutine() {
+    if (state.routineBusy) return;
+    if (!state.connected) {
+      openModal();
+      toast('Pehle ek baar GitHub connect karo, phir Normal Routine ek click me start hoga.', '');
+      return;
+    }
+    var targets = state.profiles.filter(function (p) { return p.featured && profileState(p.id).status === 'offline'; });
+    if (!targets.length) {
+      toast('Normal Routine ke main bots already online ya starting hain.', '');
+      return;
+    }
+    state.routineBusy = true;
+    targets.forEach(function (p) {
+      state.busy[p.id + ':start'] = true;
+      state.pending[p.id] = { action: 'start', until: Date.now() + 45000 };
+    });
+    render();
+    var ok = [], fail = [], got401 = false;
+    await Promise.all(targets.map(async function (p) {
+      try {
+        await gh('/repos/' + CFG.owner + '/' + CFG.repo + '/actions/workflows/' + CFG.workflow + '/dispatches', {
+          method: 'POST',
+          body: { ref: CFG.branch, inputs: { profile: p.id, action: 'start', max_minutes: '340' } }
+        });
+        ok.push(p.name + ' (' + p.id + ')');
+      } catch (e) {
+        delete state.pending[p.id];
+        if (e.status === 401) got401 = true;
+        fail.push(p.name + ': ' + friendlyError(e));
+      } finally {
+        state.busy[p.id + ':start'] = false;
+      }
+    }));
+    state.routineBusy = false;
+    if (ok.length) toast('Normal Routine start: ' + ok.join(', ') + ' — GitHub par runs khud ban gaye.', 'ok');
+    if (fail.length) toast('Kuch start nahi hue — ' + fail.join(' | '), 'err');
+    if (got401) {
+      disconnect(false);
+      openModal();
+      setConnectError('Token galat ya expire ho gaya. Naya token connect karo.');
+    }
+    render();
+    await sleep(1200);
+    await refreshRuns({ silent: true });
+    setTimeout(function () { refreshRuns({ silent: true }); }, 2500);
+    setTimeout(function () { refreshRuns({ silent: true }); }, 6000);
+    setTimeout(function () { refreshRuns({ silent: true }); }, 12000);
+  }
+
   async function onGridClick(ev) {
     var openBtn = ev.target.closest('[data-open-connect]');
     if (openBtn) { openModal(); return; }
@@ -1099,6 +1170,7 @@
       $('refreshBtn').style.opacity = '1';
       if (state.runsError) toast(state.runsError, 'err');
     });
+    $('routineBtn').addEventListener('click', startNormalRoutine);
     $('connectBtn').addEventListener('click', openModal);
     $('heroConnect').addEventListener('click', openModal);
     $('modalClose').addEventListener('click', closeModal);
