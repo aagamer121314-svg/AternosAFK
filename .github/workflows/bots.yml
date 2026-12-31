@@ -1,6 +1,7 @@
 name: LoLSMP Bots
 
 # Web dashboard (docs/index.html) isi workflow ko dispatch karta hai.
+# profile = bots/<id>.json ka id (dashboard se add/remove hone wale naye bots bhi)
 # start = ek bot ko server me bhejo (24/7 auto-continue ke saath)
 # stop  = us bot ka active run cancel karo -> bot server se hat jata hai
 run-name: "bot:${{ inputs.profile }}:${{ inputs.action }}"
@@ -9,16 +10,9 @@ on:
   workflow_dispatch:
     inputs:
       profile:
-        description: 'Bot profile id (bots/<id>.json)'
+        description: 'Bot profile id (bots/<id>.json) — dashboard se add kiye bot ka id bhi chalega'
         required: true
-        type: choice
-        options:
-          - xpfarmer
-          - xpfarmer2
-          - ayaanxbot1
-          - ayaanxbot2
-          - ayaanxbot3
-          - ayaanxbot4
+        type: string
       action:
         description: 'start = server me bhejo, stop = server se hatao'
         required: true

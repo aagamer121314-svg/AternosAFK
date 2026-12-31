@@ -31,6 +31,7 @@
     --mono: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   html { scroll-behavior: smooth; }
   body {
     margin: 0;
@@ -307,6 +308,14 @@
   .offline-note { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); color: var(--dim); font-size: 11.3px; text-align: center; }
   .offline-note button { border: 0; background: none; color: var(--green); font-size: inherit; font-weight: 700; padding: 0; }
   .offline-note button:hover { text-decoration: underline; }
+  .card-manage { display: flex; justify-content: center; margin-top: 9px; }
+  .remove-bot-btn {
+    border: 0; background: none; color: #a97c84; font-size: 11px; font-weight: 600;
+    padding: 4px 8px; border-radius: 7px; transition: color .16s, background .16s;
+  }
+  .remove-bot-btn:hover { color: #ff8b97; background: rgba(255, 107, 122, 0.09); }
+  .add-bot-btn { border-color: rgba(57, 229, 140, 0.32); color: var(--green); background: rgba(57, 229, 140, 0.06); }
+  .add-bot-btn:hover { border-color: rgba(57, 229, 140, 0.55); background: rgba(57, 229, 140, 0.11); }
 
   /* skeleton */
   .skeleton { pointer-events: none; }
@@ -370,6 +379,26 @@
   }
   .token-form input:focus { border-color: rgba(57, 229, 140, 0.6); box-shadow: 0 0 0 3px rgba(57, 229, 140, 0.1); }
   .token-form input::placeholder { color: var(--dim); font-family: var(--font); font-size: 12.5px; }
+  .modal-card.wide { width: min(660px, 100%); }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .field.full { grid-column: 1 / -1; }
+  .field label { font-size: 11.5px; font-weight: 600; color: var(--muted); letter-spacing: 0.2px; }
+  .field label b { color: var(--red); }
+  .field input, .field select, .field textarea {
+    width: 100%; border-radius: 10px; padding: 0 12px;
+    border: 1px solid var(--line-strong); background: rgba(4, 8, 14, 0.65); color: var(--text);
+    font-size: 12.8px; outline: none; transition: border-color .18s, box-shadow .18s;
+  }
+  .field input, .field select { height: 41px; }
+  .field textarea { padding: 10px 12px; min-height: 68px; resize: vertical; line-height: 1.45; font-family: var(--font); }
+  .field input[type=color] { padding: 4px; width: 100%; cursor: pointer; }
+  .field input:focus, .field select:focus, .field textarea:focus { border-color: rgba(57, 229, 140, 0.6); box-shadow: 0 0 0 3px rgba(57, 229, 140, 0.1); }
+  .field input::placeholder, .field textarea::placeholder { color: var(--dim); }
+  .field small { color: var(--dim); font-size: 10.5px; line-height: 1.4; }
+  .checkbox-row { display: flex; align-items: center; gap: 9px; color: #c5d3e4; font-size: 12.5px; padding-top: 2px; }
+  .checkbox-row input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--green); flex: 0 0 auto; }
+  .form-error:not([hidden]) { display: block; }
   .form-error { margin-top: 11px; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255, 107, 122, 0.32); background: rgba(255, 107, 122, 0.08); color: #ffb3bc; font-size: 12px; line-height: 1.5; }
   .form-ok { margin-top: 11px; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(57, 229, 140, 0.3); background: rgba(57, 229, 140, 0.07); color: #a9f4cc; font-size: 12px; line-height: 1.5; }
   .connected-box { display: flex; align-items: center; gap: 13px; padding: 14px; border-radius: 15px; border: 1px solid rgba(57, 229, 140, 0.26); background: rgba(57, 229, 140, 0.06); margin-bottom: 16px; }
@@ -412,6 +441,7 @@
     .modal-card { padding: 22px 18px; border-radius: 20px; }
     .token-form { flex-direction: column; }
     .token-form .gh-btn { height: 43px; }
+    .form-grid { grid-template-columns: 1fr; }
     footer { padding: 28px 0; }
   }
 </style>
@@ -427,6 +457,7 @@
       </div>
     </a>
     <div class="top-actions">
+      <button class="ghost-btn add-bot-btn" id="addBotBtn" type="button" title="GitHub par naya bot profile add karo">＋ Add Bot</button>
       <button class="ghost-btn" id="refreshBtn" title="Runs ki status dobara lao">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
         Refresh
@@ -484,7 +515,7 @@
         <div>
           <div class="section-kicker">Bot Profiles</div>
           <h2 id="profilesTitle">Kaun kya karta hai</h2>
-          <p class="section-sub"><b style="color:var(--text)">▶ Start Normal Routine</b> se main 3 bots ek saath start hote hain, ya har card par alag <b style="color:var(--text)">Start / Stop</b> dabao — GitHub khud update hota hai.</p>
+          <p class="section-sub"><b style="color:var(--text)">▶ Start Normal Routine</b> se main bots ek saath start hote hain, har card par alag <b style="color:var(--text)">Start / Stop</b> hai, aur <b style="color:var(--text)">＋ Add Bot</b> / <b style="color:var(--text)">Remove Bot</b> se GitHub repo bhi khud update hoti hai.</p>
         </div>
         <div class="runs-state" id="runsState"><span class="mini-dot"></span><span id="runsStateText">Status load ho raha hai…</span></div>
       </div>
@@ -504,7 +535,7 @@
         <div class="how-card">
           <div class="how-num">STEP 01</div>
           <h3>Ek baar GitHub connect karo</h3>
-          <p>Apne GitHub account ka fine-grained token paste karo jisme sirf is repo ka <b>Actions: Read &amp; write</b> permission ho. Token is browser me hi rehta hai — dobara nahi maangega.</p>
+          <p>Apne GitHub account ka fine-grained token paste karo jisme is repo ke liye <b>Actions: Read &amp; write</b> aur <b>Contents: Read &amp; write</b> permission ho. Token is browser me hi rehta hai — dobara nahi maangega.</p>
         </div>
         <div class="how-card">
           <div class="how-num">STEP 02</div>
@@ -534,10 +565,10 @@
     <div id="connectView">
       <div class="modal-kicker">GitHub Connection</div>
       <h3 id="modalTitle">Ek baar GitHub jodo — phir sirf Start/Stop</h3>
-      <p class="modal-lead">Profiles aur live status bina login bhi dikhte hain. Start/Stop dabane par GitHub khud update ho, iske liye ek token chahiye jo sirf <b style="color:var(--text)">is repo</b> ka Actions access de. Token sirf tumhare browser me save hota hai.</p>
+      <p class="modal-lead">Profiles aur live status bina login bhi dikhte hain. Start/Stop aur Add/Remove Bot se GitHub khud update ho, iske liye ek token chahiye jo sirf <b style="color:var(--text)">is repo</b> ka Actions + Contents access de. Token sirf tumhare browser me save hota hai.</p>
       <div class="steps">
         <div class="step"><div class="step-n">1</div><div class="step-txt">Neeche se <b>fine-grained token</b> banao. Repository access me sirf <b>AternosAFK</b> select karo.</div></div>
-        <div class="step"><div class="step-n">2</div><div class="step-txt">Permissions me <b>Actions → Read and write</b> on karo. Baaki sab optional / No access chhod do.</div></div>
+        <div class="step"><div class="step-n">2</div><div class="step-txt">Permissions me <b>Actions → Read and write</b> aur <b>Contents → Read and write</b> on karo. Baaki sab optional / No access chhod do.</div></div>
         <div class="step"><div class="step-n">3</div><div class="step-txt">Token generate karke copy karo, neeche paste karo aur <b>Connect</b> dabao.</div></div>
       </div>
       <div class="link-row">
@@ -560,7 +591,7 @@
         <div class="connected-avatar" id="connectedAvatar">G</div>
         <div style="min-width:0">
           <div class="connected-name" id="connectedName">@github</div>
-          <div class="connected-sub">Token is browser me save hai · repo actions access</div>
+          <div class="connected-sub">Token is browser me save hai · repo actions + contents access</div>
         </div>
       </div>
       <p class="fine-note" style="margin:0">Token kabhi kisi dusre server ya page par nahi bheja jata — sirf <span style="font-family:var(--mono)">api.github.com</span> par requests jati hain. Shared/public computer par kaam ke baad Disconnect kar dena.</p>
@@ -569,6 +600,102 @@
         <button class="ghost-btn danger-btn" id="disconnectBtn" type="button">Disconnect</button>
       </div>
       <div class="form-ok" id="connectedInfo" hidden></div>
+    </div>
+  </div>
+</div>
+
+<!-- Add bot modal -->
+<div class="modal" id="addModal" role="dialog" aria-modal="true" aria-labelledby="addModalTitle" aria-hidden="true">
+  <div class="modal-card wide">
+    <button class="modal-x" id="addModalClose" type="button" aria-label="Band karo">✕</button>
+    <div class="modal-kicker">GitHub Auto-Update</div>
+    <h3 id="addModalTitle">Naya Bot Add Karo</h3>
+    <p class="modal-lead">Form bharo — save karte hi <code>bots/&lt;id&gt;.json</code> aur <code>docs/bots.json</code> GitHub <b style="color:var(--text)">main</b> branch par commit ho jayenge. Phir card par Start dabao.</p>
+    <form id="addBotForm" autocomplete="off">
+      <div class="form-grid">
+        <div class="field">
+          <label for="addId">Bot ID <b>*</b></label>
+          <input id="addId" type="text" placeholder="ayaanxbot5" maxlength="32" spellcheck="false" />
+          <small>Lowercase letters, numbers, hyphen. Yehi ID GitHub file aur Start/Stop me use hoga.</small>
+        </div>
+        <div class="field">
+          <label for="addName">Display Name <b>*</b></label>
+          <input id="addName" type="text" placeholder="AyaanXBot5" maxlength="40" />
+        </div>
+        <div class="field">
+          <label for="addType">Bot Type <b>*</b></label>
+          <select id="addType">
+            <option value="afk.js">Smart AI Grind Bot (AyaanXBot style)</option>
+            <option value="farmer/afk.js">XP Farmer (fixed name XpFarmer)</option>
+            <option value="farmer2/afk.js">XP Farmer 2 (fixed name XpFarmer2)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="addRole">Role <b>*</b></label>
+          <input id="addRole" type="text" placeholder="Backup Grind Bot" maxlength="50" />
+        </div>
+        <div class="field ai-only">
+          <label for="addMcName">Minecraft Bot Name <b>*</b></label>
+          <input id="addMcName" type="text" placeholder="AyaanXBot5" maxlength="16" spellcheck="false" />
+          <small>Game me isi naam se join karega. 3–16 letters/numbers/underscore, unique hona chahiye.</small>
+        </div>
+        <div class="field ai-only">
+          <label for="addSlot">Bot Slot <b>*</b></label>
+          <input id="addSlot" type="number" min="1" max="20" step="1" value="5" />
+          <small>Har active bot ka apna slot/naam hona chahiye.</small>
+        </div>
+        <div class="field full" id="addFarmerNote" hidden>
+          <small style="font-size:11.5px;color:var(--muted)">Farmer scripts fixed in-game naam use karte hain (XpFarmer / XpFarmer2). Ek script ka sirf ek profile add ho sakta hai.</small>
+        </div>
+        <div class="field">
+          <label for="addEmoji">Emoji</label>
+          <input id="addEmoji" type="text" value="🤖" maxlength="8" />
+        </div>
+        <div class="field">
+          <label for="addAccent">Accent Color</label>
+          <input id="addAccent" type="color" value="#60a5fa" />
+        </div>
+        <div class="field full">
+          <label for="addTagline">Tagline <b>*</b></label>
+          <input id="addTagline" type="text" placeholder="Extra hands — jab aur grind chahiye." maxlength="120" />
+        </div>
+        <div class="field full">
+          <label for="addBio">Bio</label>
+          <textarea id="addBio" placeholder="Ye bot kya karta hai, short me likho." maxlength="400"></textarea>
+        </div>
+        <div class="field full">
+          <label for="addDuties">Duties <b>*</b></label>
+          <textarea id="addDuties" placeholder="Ek line me ek duty"></textarea>
+          <small>Har line ek duty card par dikhegi. Max 10 lines.</small>
+        </div>
+        <div class="field full">
+          <label for="addLocation">Location</label>
+          <input id="addLocation" type="text" value="LoL SMP" maxlength="80" />
+        </div>
+        <div class="field full">
+          <label class="checkbox-row" for="addFeatured"><input id="addFeatured" type="checkbox" /> <span><b style="color:var(--text)">Normal Routine me shamil karo</b> — ise bhi Start Normal Routine button start karega</span></label>
+        </div>
+      </div>
+      <div class="form-error" id="addBotError" hidden></div>
+      <div class="modal-actions">
+        <button class="ghost-btn" id="addBotCancel" type="button">Cancel</button>
+        <button class="primary-btn" id="addBotSubmit" type="submit">Add Bot &amp; Update GitHub</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Remove bot modal -->
+<div class="modal" id="removeModal" role="dialog" aria-modal="true" aria-labelledby="removeModalTitle" aria-hidden="true">
+  <div class="modal-card">
+    <button class="modal-x" id="removeModalClose" type="button" aria-label="Band karo">✕</button>
+    <div class="modal-kicker" style="color:#ff8b97">GitHub Auto-Update</div>
+    <h3 id="removeModalTitle">Bot Remove Karo?</h3>
+    <p class="modal-lead" id="removeBotText"></p>
+    <div class="form-error" id="removeBotError" hidden></div>
+    <div class="modal-actions">
+      <button class="ghost-btn" id="removeCancel" type="button">Cancel</button>
+      <button class="ghost-btn danger-btn" id="removeConfirm" type="button">Remove Bot</button>
     </div>
   </div>
 </div>
@@ -603,6 +730,9 @@
     busy: {},
     pending: {},
     routineBusy: false,
+    adding: false,
+    removing: false,
+    removeTarget: null,
     pollTimer: null,
     authNotice: ''
   };
@@ -662,14 +792,83 @@
     if (err.status === 401) return 'Token galat ya expire ho gaya. Naya token banao aur dobara connect karo.';
     if (err.status === 403) {
       if (/rate limit/i.test(err.message)) return 'GitHub rate limit lag gaya. Thodi der baad refresh karo ya GitHub connect karke aage badho.';
-      return 'Token me permission nahi hai. Fine-grained token me Actions: Read and write on karo (ya classic token me repo + workflow scope).';
+      return 'Token me permission nahi hai. Fine-grained token me Actions: Read and write + Contents: Read and write on karo (ya classic token me repo + workflow scope).';
     }
-    if (err.status === 404) return 'Repo ya workflow nahi mila. Token me is repo (AternosAFK) ka access check karo.';
+    if (err.status === 404) return 'Repo, workflow ya file nahi mili. Token me is repo (AternosAFK) ka access aur Contents: Read and write permission check karo.';
     if (err.status === 422) return 'Workflow dispatch fail hua. Thodi der baad try karo.';
     return err.message || 'GitHub request fail hui.';
   }
 
   /* ------------------------------ helpers ------------------------------ */
+  function b64utf8(str) {
+    var bytes = new TextEncoder().encode(String(str));
+    var bin = '';
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+
+  function sortProfiles(list) {
+    return list.slice().sort(function (a, b) {
+      return (Number(a.order) || 99) - (Number(b.order) || 99) || String(a.name).localeCompare(String(b.name));
+    });
+  }
+
+  function botsJsonText(profiles) {
+    return JSON.stringify({
+      repo: CFG.owner + '/' + CFG.repo,
+      workflow: CFG.workflow,
+      branch: CFG.branch,
+      server: CFG.server,
+      updatedAt: new Date().toISOString(),
+      profiles: sortProfiles(profiles)
+    }, null, 2) + '\n';
+  }
+
+  // Ek hi commit me multiple files add/update/delete karta hai (GitHub Git Data API).
+  async function commitRepoFiles(message, changes) {
+    var lastErr = null;
+    for (var attempt = 0; attempt < 2; attempt++) {
+      var ref = await gh('/repos/' + CFG.owner + '/' + CFG.repo + '/git/ref/heads/' + CFG.branch);
+      var baseSha = ref.object.sha;
+      var baseCommit = await gh('/repos/' + CFG.owner + '/' + CFG.repo + '/git/commits/' + baseSha);
+      var tree = [];
+      var paths = Object.keys(changes);
+      for (var i = 0; i < paths.length; i++) {
+        var p = paths[i];
+        var content = changes[p];
+        if (content === null) {
+          tree.push({ path: p, mode: '100644', type: 'blob', sha: null });
+        } else {
+          var blob = await gh('/repos/' + CFG.owner + '/' + CFG.repo + '/git/blobs', {
+            method: 'POST',
+            body: { content: b64utf8(content), encoding: 'base64' }
+          });
+          tree.push({ path: p, mode: '100644', type: 'blob', sha: blob.sha });
+        }
+      }
+      var newTree = await gh('/repos/' + CFG.owner + '/' + CFG.repo + '/git/trees', {
+        method: 'POST',
+        body: { base_tree: baseCommit.tree.sha, tree: tree }
+      });
+      var newCommit = await gh('/repos/' + CFG.owner + '/' + CFG.repo + '/git/commits', {
+        method: 'POST',
+        body: { message: message, tree: newTree.sha, parents: [baseSha] }
+      });
+      try {
+        await gh('/repos/' + CFG.owner + '/' + CFG.repo + '/git/refs/heads/' + CFG.branch, {
+          method: 'PATCH',
+          body: { sha: newCommit.sha, force: false }
+        });
+        return newCommit.sha;
+      } catch (e) {
+        lastErr = e;
+        if (attempt === 0 && (e.status === 409 || e.status === 422)) continue;
+        throw e;
+      }
+    }
+    throw lastErr || new Error('GitHub commit fail hua.');
+  }
+
   function parseTitle(title) {
     var m = /^bot:([a-z0-9-]+):(start|stop)$/.exec(String(title || ''));
     return m ? { profile: m[1], action: m[2] } : null;
@@ -834,7 +1033,8 @@
         '<button class="action-btn start" type="button" data-act="start" data-id="' + esc(p.id) + '"' + (startDisabled ? ' disabled' : '') + '>' + (busyStart || ps.status === 'queued' ? '<span class="spinner"></span>' : '') + esc(startLabel) + '</button>' +
         '<button class="action-btn stop" type="button" data-act="stop" data-id="' + esc(p.id) + '"' + (stopDisabled ? ' disabled' : '') + '>' + (busyStop || ps.status === 'stopping' ? '<span class="spinner"></span>' : '') + esc(stopLabel) + '</button>' +
       '</div>' +
-      (state.connected ? '' : '<div class="offline-note">Ek baar <button type="button" data-open-connect="1">GitHub connect karo</button> — phir Start/Stop turant chalega</div>') +
+      '<div class="card-manage"><button class="remove-bot-btn" type="button" data-remove="' + esc(p.id) + '">Remove Bot</button></div>' +
+      (state.connected ? '' : '<div class="offline-note">Ek baar <button type="button" data-open-connect="1">GitHub connect karo</button> — phir Start/Stop aur Add/Remove turant chalega</div>') +
       '</article>';
   }
 
@@ -922,15 +1122,28 @@
   }
 
   /* ------------------------------ data loading ------------------------------ */
+  async function fetchProfilesData() {
+    // Pehle GitHub se fresh bots.json lo (add/remove ke turant baad bhi latest mile).
+    try {
+      var headers = {
+        'Accept': 'application/vnd.github.raw+json',
+        'X-GitHub-Api-Version': '2022-11-28'
+      };
+      if (state.connected && state.token) headers.Authorization = 'Bearer ' + state.token;
+      var gres = await fetch('https://api.github.com/repos/' + CFG.owner + '/' + CFG.repo + '/contents/docs/bots.json?ref=' + CFG.branch + '&t=' + Date.now(), { headers: headers, cache: 'no-store' });
+      if (gres.ok) return await gres.json();
+    } catch (e) {}
+    var res = await fetch('bots.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!res.ok) throw new Error('bots.json (' + res.status + ')');
+    return await res.json();
+  }
+
   async function loadProfiles() {
     state.profilesError = '';
     try {
-      var res = await fetch('bots.json', { cache: 'no-store' });
-      if (!res.ok) throw new Error('bots.json (' + res.status + ')');
-      var data = await res.json();
+      var data = await fetchProfilesData();
       var list = Array.isArray(data) ? data : (data.profiles || []);
-      list.sort(function (a, b) { return (Number(a.order) || 99) - (Number(b.order) || 99) || String(a.name).localeCompare(String(b.name)); });
-      state.profiles = list;
+      state.profiles = sortProfiles(list);
       state.profilesLoaded = true;
       if (data && data.server) CFG.server = data.server;
     } catch (e) {
@@ -1072,7 +1285,231 @@
     setTimeout(function () { refreshRuns({ silent: true }); }, 12000);
   }
 
+  /* ------------------------------ add / remove bot ------------------------------ */
+  function setAddError(msg) {
+    var box = $('addBotError');
+    if (!msg) { box.hidden = true; box.textContent = ''; return; }
+    box.hidden = false;
+    box.textContent = msg;
+  }
+
+  function setRemoveError(msg) {
+    var box = $('removeBotError');
+    if (!msg) { box.hidden = true; box.textContent = ''; return; }
+    box.hidden = false;
+    box.textContent = msg;
+  }
+
+  function syncAddTypeFields() {
+    var isAi = $('addType').value === 'afk.js';
+    var aiEls = document.querySelectorAll('#addModal .ai-only');
+    for (var i = 0; i < aiEls.length; i++) aiEls[i].hidden = !isAi;
+    $('addFarmerNote').hidden = isAi;
+  }
+
+  function resetAddForm() {
+    $('addBotForm').reset();
+    $('addType').value = 'afk.js';
+    $('addRole').value = 'Backup Grind Bot';
+    $('addEmoji').value = '🤖';
+    $('addAccent').value = '#60a5fa';
+    $('addLocation').value = 'LoL SMP';
+    $('addDuties').value = 'Grind support\nChat replies\nAuto gear recovery';
+    var used = state.profiles.filter(function (p) { return p.script === 'afk.js'; }).map(function (p) { return Number(p.bot_slot) || 0; });
+    var next = 1;
+    while (used.indexOf(next) >= 0 && next < 20) next++;
+    $('addSlot').value = String(next);
+    syncAddTypeFields();
+  }
+
+  function openAddModal() {
+    if (!state.connected) {
+      openModal();
+      toast('Pehle ek baar GitHub connect karo, phir bot add/remove kar sakte ho.', '');
+      return;
+    }
+    resetAddForm();
+    setAddError('');
+    var modal = $('addModal');
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+    setTimeout(function () { try { $('addId').focus(); } catch (e) {} }, 120);
+  }
+
+  function closeAddModal() {
+    if (state.adding) return;
+    var modal = $('addModal');
+    modal.classList.remove('open');
+    modal.setAttribute('aria-hidden', 'true');
+    if (!document.querySelector('.modal.open')) document.body.style.overflow = '';
+    setAddError('');
+  }
+
+  async function submitAddBot(ev) {
+    ev.preventDefault();
+    if (state.adding) return;
+    setAddError('');
+    if (!state.connected) { closeAddModal(); openModal(); return; }
+    var id = $('addId').value.trim().toLowerCase();
+    var name = $('addName').value.trim();
+    var script = $('addType').value;
+    var role = $('addRole').value.trim();
+    var tagline = $('addTagline').value.trim();
+    var bio = $('addBio').value.trim();
+    var location = $('addLocation').value.trim() || 'LoL SMP';
+    var emoji = $('addEmoji').value.trim() || '🤖';
+    var accent = $('addAccent').value;
+    if (!/^#[0-9a-fA-F]{6}$/.test(accent)) accent = '#60a5fa';
+    var duties = $('addDuties').value.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean).slice(0, 10);
+    var fail = function (msg) { setAddError(msg); return; };
+
+    if (!/^[a-z0-9][a-z0-9-]{1,30}$/.test(id)) return fail('Bot ID galat hai. 2–31 chars, sirf lowercase letters, numbers aur hyphen (jaise ayaanxbot5).');
+    if (state.profiles.some(function (p) { return p.id === id; })) return fail('Ye Bot ID pehle se profile me hai — dusra ID choose karo.');
+    if (name.length < 2 || name.length > 40) return fail('Display Name 2–40 characters ka rakho.');
+    if (['afk.js', 'farmer/afk.js', 'farmer2/afk.js'].indexOf(script) < 0) return fail('Bot Type galat hai.');
+    if (role.length < 2 || role.length > 50) return fail('Role 2–50 characters ka rakho.');
+    if (tagline.length < 3 || tagline.length > 120) return fail('Tagline 3–120 characters ki likho.');
+    if (!duties.length) return fail('Kam se kam ek duty likho (har line me ek).');
+
+    var botNames = '', botSlot = '';
+    if (script === 'afk.js') {
+      var mc = $('addMcName').value.trim();
+      if (!/^[A-Za-z0-9_]{3,16}$/.test(mc)) return fail('Minecraft Bot Name 3–16 letters/numbers/underscore ka hona chahiye (jaise AyaanXBot5).');
+      var reserved = ['ayaanxdeathh', 'ayaanwarrior0', 'xpfarmer', 'xpfarmer2'];
+      if (reserved.indexOf(mc.toLowerCase()) >= 0) return fail('Ye Minecraft naam reserved hai — dusra naam do.');
+      var dupName = state.profiles.some(function (p) {
+        if (p.script !== 'afk.js') return false;
+        return String(p.bot_names || '').split(',').map(function (s) { return s.trim().toLowerCase(); }).indexOf(mc.toLowerCase()) >= 0;
+      });
+      if (dupName) return fail('Ye Minecraft Bot Name pehle se kisi bot ke paas hai — unique naam do.');
+      var slot = Number($('addSlot').value);
+      if (!Number.isInteger(slot) || slot < 1 || slot > 20) return fail('Bot Slot 1–20 ke beech integer hona chahiye.');
+      var dupSlot = state.profiles.some(function (p) { return p.script === 'afk.js' && Number(p.bot_slot) === slot; });
+      if (dupSlot) return fail('Slot ' + slot + ' pehle se use ho raha hai — dusra slot choose karo.');
+      botNames = mc;
+      botSlot = String(slot);
+    } else {
+      if (state.profiles.some(function (p) { return p.script === script; })) {
+        return fail(script === 'farmer/afk.js' ? 'XpFarmer profile pehle se hai — ek hi farmer script add ho sakta hai.' : 'XpFarmer2 profile pehle se hai — ek hi farmer2 script add ho sakta hai.');
+      }
+    }
+
+    var order = state.profiles.reduce(function (m, p) { return Math.max(m, Number(p.order) || 0); }, 0) + 1;
+    var profile = {
+      id: id, name: name, role: role, emoji: emoji, accent: accent,
+      tagline: tagline, bio: bio, duties: duties, location: location,
+      script: script, bot_names: botNames, bot_slot: botSlot,
+      featured: $('addFeatured').checked, order: order
+    };
+    var next = sortProfiles(state.profiles.concat([profile]));
+    var btn = $('addBotSubmit');
+    state.adding = true;
+    btn.disabled = true;
+    btn.textContent = 'GitHub par commit ho raha hai…';
+    try {
+      var changes = {};
+      changes['bots/' + id + '.json'] = JSON.stringify(profile, null, 2) + '\n';
+      changes['docs/bots.json'] = botsJsonText(next);
+      var sha = await commitRepoFiles('Dashboard: add bot ' + name + ' (' + id + ')', changes);
+      state.profiles = next;
+      state.profilesLoaded = true;
+      state.adding = false;
+      closeAddModal();
+      render();
+      toast(name + ' (' + id + ') add ho gaya — GitHub commit ' + sha.slice(0, 7) + ' ✓', 'ok');
+      setTimeout(function () {
+        var el = document.querySelector('[data-profile="' + id + '"]');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 180);
+    } catch (e) {
+      state.adding = false;
+      setAddError(friendlyError(e));
+      if (e.status === 401) disconnect(false);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Add Bot & Update GitHub';
+    }
+  }
+
+  function openRemoveModal(id) {
+    if (!state.connected) {
+      openModal();
+      toast('Pehle ek baar GitHub connect karo, phir bot remove kar sakte ho.', '');
+      return;
+    }
+    var p = state.profiles.find(function (x) { return x.id === id; });
+    if (!p) return;
+    state.removeTarget = id;
+    var ps = profileState(id);
+    var activeNote = (ps.status === 'online' || ps.status === 'queued') ? ' Ye abhi server me active hai — pehle Stop bheja jayega, phir profile hat jayegi.' : '';
+    $('removeBotText').textContent = p.name + ' (' + p.id + ') ko dashboard aur GitHub repo se remove karega. bots/' + p.id + '.json delete hogi aur docs/bots.json update hoga.' + activeNote;
+    setRemoveError('');
+    var modal = $('removeModal');
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeRemoveModal() {
+    if (state.removing) return;
+    var modal = $('removeModal');
+    modal.classList.remove('open');
+    modal.setAttribute('aria-hidden', 'true');
+    if (!document.querySelector('.modal.open')) document.body.style.overflow = '';
+    setRemoveError('');
+    state.removeTarget = null;
+  }
+
+  async function confirmRemoveBot() {
+    if (state.removing) return;
+    var id = state.removeTarget;
+    var p = state.profiles.find(function (x) { return x.id === id; });
+    if (!p) return;
+    if (!state.connected) { closeRemoveModal(); openModal(); return; }
+    setRemoveError('');
+    state.removing = true;
+    var btn = $('removeConfirm');
+    btn.disabled = true;
+    btn.textContent = 'GitHub update ho raha hai…';
+    var stopped = false;
+    try {
+      var ps = profileState(id);
+      if (ps.status === 'online' || ps.status === 'queued') {
+        await gh('/repos/' + CFG.owner + '/' + CFG.repo + '/actions/workflows/' + CFG.workflow + '/dispatches', {
+          method: 'POST',
+          body: { ref: CFG.branch, inputs: { profile: id, action: 'stop', max_minutes: '340' } }
+        });
+        stopped = true;
+      }
+      var remaining = state.profiles.filter(function (x) { return x.id !== id; });
+      var changes = {};
+      changes['bots/' + id + '.json'] = null;
+      changes['docs/bots.json'] = botsJsonText(remaining);
+      var sha = await commitRepoFiles('Dashboard: remove bot ' + p.name + ' (' + id + ')', changes);
+      state.profiles = sortProfiles(remaining);
+      delete state.pending[id];
+      delete state.busy[id + ':start'];
+      delete state.busy[id + ':stop'];
+      state.removing = false;
+      closeRemoveModal();
+      render();
+      toast(p.name + ' (' + id + ') remove ho gaya — GitHub commit ' + sha.slice(0, 7) + ' ✓' + (stopped ? ' Stop bhi bheja gaya.' : ''), 'ok');
+      setTimeout(function () { refreshRuns({ silent: true }); }, 1200);
+      setTimeout(function () { refreshRuns({ silent: true }); }, 4000);
+    } catch (e) {
+      state.removing = false;
+      setRemoveError(friendlyError(e));
+      if (e.status === 401) disconnect(false);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Remove Bot';
+    }
+  }
+
   async function onGridClick(ev) {
+    var rmBtn = ev.target.closest('[data-remove]');
+    if (rmBtn) { openRemoveModal(rmBtn.getAttribute('data-remove')); return; }
     var openBtn = ev.target.closest('[data-open-connect]');
     if (openBtn) { openModal(); return; }
     var btn = ev.target.closest('button[data-act]');
@@ -1171,12 +1608,27 @@
       if (state.runsError) toast(state.runsError, 'err');
     });
     $('routineBtn').addEventListener('click', startNormalRoutine);
+    $('addBotBtn').addEventListener('click', openAddModal);
     $('connectBtn').addEventListener('click', openModal);
     $('heroConnect').addEventListener('click', openModal);
     $('modalClose').addEventListener('click', closeModal);
     $('modalDone').addEventListener('click', closeModal);
     $('modal').addEventListener('click', function (ev) { if (ev.target === $('modal')) closeModal(); });
-    document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && $('modal').classList.contains('open')) closeModal(); });
+    $('addModalClose').addEventListener('click', closeAddModal);
+    $('addBotCancel').addEventListener('click', closeAddModal);
+    $('addModal').addEventListener('click', function (ev) { if (ev.target === $('addModal')) closeAddModal(); });
+    $('addType').addEventListener('change', syncAddTypeFields);
+    $('addBotForm').addEventListener('submit', submitAddBot);
+    $('removeModalClose').addEventListener('click', closeRemoveModal);
+    $('removeCancel').addEventListener('click', closeRemoveModal);
+    $('removeModal').addEventListener('click', function (ev) { if (ev.target === $('removeModal')) closeRemoveModal(); });
+    $('removeConfirm').addEventListener('click', confirmRemoveBot);
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'Escape') return;
+      if ($('addModal').classList.contains('open')) closeAddModal();
+      else if ($('removeModal').classList.contains('open')) closeRemoveModal();
+      else if ($('modal').classList.contains('open')) closeModal();
+    });
     $('tokenForm').addEventListener('submit', function (ev) {
       ev.preventDefault();
       connectToken($('tokenInput').value);
@@ -1212,7 +1664,6 @@
   async function init() {
     bind();
     render();
-    await loadProfiles();
 
     // Saved token verify karo (agar invalid/expire ho to silently hata do).
     var saved = '';
@@ -1233,6 +1684,7 @@
       }
     }
     render();
+    await loadProfiles();
     await refreshRuns({ silent: true });
     schedulePoll();
   }
