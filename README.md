@@ -6,11 +6,14 @@ Minecraft AFK/grind bots (mineflayer) jo GitHub Actions par chalte hain. Ab sab 
 
 **Live site:** https://aagamer121314-svg.github.io/AternosAFK/
 
-- Har bot ki profile: naam, kaam, duties, location aur live status.
-- **Server me bhejo** → `bots.yml` workflow dispatch hota hai, bot join karta hai aur 24/7 auto-continue karta hai (340 min ke shifts).
-- **Server se hatao** → us bot ka active run cancel hota hai, bot turant disconnect.
-- Public profiles/status bina login dikhte hain. Bhejne/hataane ke liye page par **GitHub Connect** karo:
-  - Fine-grained token: repo access sirf `AternosAFK`, permission **Actions: Read and write**.
+- Har bot ki profile: **Bot ID**, naam, kaam, duties, location aur live status.
+- Har card par **Start / Stop** — click karte hi GitHub par run khud dispatch/cancel hota hai (24/7 auto-continue, 340 min shifts).
+- **Start Normal Routine** — main (featured) bots ek click me start.
+- **＋ Add Bot** — form bharo, `bots/<id>.json` + `docs/bots.json` GitHub `main` par khud commit ho jate hain.
+- **Remove Bot** — card se remove karo; active ho to pehle Stop dispatch hota hai, phir GitHub se profile files delete hote hain.
+- Public profiles/status bina login dikhte hain. Control ke liye page par **GitHub Connect** karo:
+  - Fine-grained token: repo access sirf `AternosAFK`, permissions **Actions: Read and write** + **Contents: Read and write**.
+  - Classic token: `repo` + `workflow` scopes.
   - Token sirf browser ke `localStorage` me rehta hai; kahin server par save nahi hota.
 
 Dashboard files:
@@ -21,7 +24,7 @@ Dashboard files:
 - `scripts/build-bots-json.js` — `bots/*.json` → `docs/bots.json`
 - `scripts/profile-to-env.js` — workflow ke liye profile resolver
 
-Profiles change karne ke baad:
+Dashboard se add/remove karne par GitHub files khud update hoti hain. Locally edit karo to:
 ```bash
 node scripts/build-bots-json.js
 ```
@@ -43,7 +46,7 @@ Server: `lolsmpreunited.mcsh.gg:25565` (Paper 1.21.11, offline mode).
 ## GitHub Actions workflow
 
 `.github/workflows/bots.yml` manual dispatch inputs:
-- `profile` — `xpfarmer`, `xpfarmer2`, `ayaanxbot1..4`
+- `profile` — koi bhi `bots/<id>.json` id (dashboard se add kiye naye bots bhi)
 - `action` — `start` ya `stop`
 - `max_minutes` — default `340` (job timeout 355 min)
 
