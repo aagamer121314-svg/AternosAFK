@@ -1,0 +1,19 @@
+{
+  "id": "testbot99",
+  "name": "TestBot99",
+  "role": "QA Test Bot",
+  "emoji": "🧪",
+  "accent": "#12ab34",
+  "tagline": "Website add test bot",
+  "bio": "Temporary QA test bot.",
+  "duties": [
+    "Test duty one",
+    "Test duty two"
+  ],
+  "location": "QA Area",
+  "script": "afk.js",
+  "bot_names": "TestBot99",
+  "bot_slot": "9",
+  "featured": false,
+  "order": 7
+}
